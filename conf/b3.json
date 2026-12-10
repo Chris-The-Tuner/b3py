@@ -1,0 +1,59 @@
+{
+  "b3": {
+    "bot_name": "b3",
+    "bot_prefix": "^0(^2b3^0)^7:",
+    "database": "../data/b3.db",
+    "logfile": "../logs/b3.log",
+    "log_level": "INFO",
+    "time_format": "%d.%m.%Y %H:%M",
+    "encoding": "latin-1",
+    "ban_by_ip": true,
+    "announce_start": true,
+    "external_plugins": "../extplugins"
+  },
+  "server": {
+    "public_ip": "127.0.0.1",
+    "port": 27960,
+    "rcon_ip": "",
+    "rcon_password": "CHANGEME",
+    "game_log": "/home/urt/.q3a/q3ut4/games.log",
+    "rcon_delay": 0.12,
+    "rcon_timeout": 1.5,
+    "line_length": 90,
+    "use_auth_as_guid": false,
+    "read_log_from_start": false
+  },
+  "plugins": [
+    {"name": "admin", "config": "plugin_admin.json"},
+    {"name": "poweradminurt", "config": "plugin_poweradminurt.json"},
+    {"name": "censor", "config": "plugin_censor.json"},
+    {"name": "spamcontrol", "config": "plugin_spamcontrol.json"},
+    {"name": "tk", "config": "plugin_tk.json"},
+    {"name": "welcome", "config": "plugin_welcome.json"},
+    {"name": "pingwatch", "config": "plugin_pingwatch.json"},
+    {"name": "spree", "config": "plugin_spree.json"},
+    {"name": "stats", "config": "plugin_stats.json"},
+    {"name": "xlrstats", "config": "plugin_xlrstats.json"},
+    {"name": "adv", "config": "plugin_adv.json"},
+    {"name": "publist", "config": "plugin_publist.json"},
+    {"name": "example", "enabled": false}
+  ],
+  "autodoc": {
+    "enabled": true,
+    "type": "html",
+    "maxlevel": "superadmin",
+    "destination": "../autodoc/commands.html",
+    "template": "",
+    "title": ""
+  },
+  "messages": {
+    "kicked_by": "$clientname^7 was kicked by $adminname^7 $reason",
+    "kicked": "$clientname^7 was kicked $reason",
+    "banned_by": "$clientname^7 was banned by $adminname^7 $reason",
+    "banned": "$clientname^7 was banned $reason",
+    "temp_banned_by": "$clientname^7 was temp banned by $adminname^7 for ^3$banduration^7 $reason",
+    "temp_banned": "$clientname^7 was temp banned for ^3$banduration^7 $reason",
+    "unbanned_by": "$clientname^7 was un-banned by $adminname^7 $reason",
+    "unbanned": "$clientname^7 was un-banned $reason"
+  }
+}

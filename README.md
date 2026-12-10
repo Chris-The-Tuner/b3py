@@ -1,0 +1,151 @@
+# b3py – Big Brother Bot for Urban Terror 4.3 (Python 3)
+
+A lean rewrite of [Big Brother Bot (B3)](https://github.com/BigBrotherBot/big-brother-bot) for **Python 3.10+**.
+Same idea, same commands, same groups, but new code and a JSON configuration:
+`asyncio` instead of threads, SQLite instead of MySQL and **no external dependencies** (standard library only).
+
+Supported game: **Urban Terror 4.3** (ioUrT, same log format as 4.2).
+
+> Unofficial project, not affiliated with the original BigBrotherBot team. License: GPL-2.0-or-later (see below).
+
+Active b3py bots: **https://b3master.pro-gameservers.net**
+
+## Features
+
+| Part | What it does |
+|---|---|
+| Core | RCON (UDP, rate-limited, multi-packet replies), `games.log` tail (survives rotation), event bus, player management, SQLite |
+| Parser | Connect/userinfo/begin/disconnect, kill, hit (damage), assist, say/sayteam/saytell, InitGame/InitRound/shutdown, flag/bomb/item, radio, callvote/vote, freeze/thaw, jump runs, survivor winner |
+| admin | Commands, groups, `!iamgod`, warning system with automatic tempban, kick/tempban/ban/unban, aliases, lookup, rules, spam messages, hidden commands |
+| poweradminurt | Slap/nuke/mute/kill, force/swap/teams, game types, cvars, next map, match/public, moon mode, name checker, team balancer, spectator check, bot support |
+| censor | Bad words in chat and offensive names (regex, leetspeak aware) |
+| spamcontrol | Chat flood detection with decaying points |
+| tk | Team kill/team damage points, `!forgive`, `!grudge`, warning or tempban |
+| welcome | Greets new and returning players, custom greetings (`!greeting`) |
+| pingwatch | High ping / connection interrupted (999) → warning or kick, `!ci`, `!ping` |
+| spree | Killing/losing spree messages |
+| stats | Per-map statistics, awards at the end of a map |
+| xlrstats | Persistent statistics with ELO skill (same formula as the original), weapon and map stats |
+| autodoc | Command reference as an HTML page (search, group filter, dark/light), HTML table, JSON or XML – written to a file or uploaded via FTP |
+| publist | Reports the bot to the master list `b3master.pro-gameservers.net` (address, server name, version, parser) |
+| adv | Info/advertisement messages at a fixed interval, with `@nextmap`, `@admins`, `@topstats`, RSS feed (`@feed`) and rules |
+
+## Installation
+
+Requirements: Python 3.10 or newer, nothing else.
+
+```bash
+git clone https://github.com/Chris-The-Tuner/b3py.git && cd b3py
+nano conf/b3.json                 # set IP, port, rcon_password, game_log
+./run.sh                          # or: python3 -m b3 -c conf/b3.json
+```
+
+On the Urban Terror server (server.cfg):
+
+```
+set g_log "games.log"
+set g_logsync "1"
+set g_loghits "1"      // hit lines for damage/assist stats and team damage
+set rconpassword "..."
+```
+
+`game_log` in `b3.json` must point to exactly this file. The bot needs to read it, so it has to run on the same machine
+(or see the file via a network share).
+
+To run it as a service, adjust `b3py.service` and copy it to `/etc/systemd/system/`.
+
+## First steps
+
+1. Start the bot and join your server.
+2. Type `!iamgod` in the chat. This only works as long as there is no superadmin yet.
+3. `!help` lists all commands for your level, `!help <command>` shows help for a single command.
+
+Prefixes: `!command` replies only to you, `@command` replies to everyone (admins only), `&command` as bigtext.
+A command sent via `/tell <your slot number> !command` to yourself is invisible to others (from `hidecmd_level` on).
+
+Targeting players: slot number (`3`), database id (`@12`) or part of the name.
+
+## Groups
+
+| Keyword | Level | Name |
+|---|---|---|
+| guest | 0 | Guest |
+| user | 1 | User (`!register`) |
+| reg | 2 | Regular |
+| mod | 20 | Moderator |
+| admin | 40 | Admin |
+| fulladmin | 60 | Full Admin |
+| senioradmin | 80 | Senior Admin |
+| superadmin | 100 | Super Admin |
+
+Which group may use which command is set under `"commands"` in each plugin file, e.g. `"warn": {"level": "mod", "aliases": ["w"]}`.
+
+## Configuration
+
+Everything lives in `conf/` as JSON. **Every setting is explained in [CONFIG.md](CONFIG.md).**
+
+* Tip: keep your real config as `conf/b3.local.json` and start with `./run.sh -c conf/b3.local.json`.
+  The `.gitignore` keeps it out of the repository.
+* `conf/b3.json`: server, database, logging and the plugin list (`"plugins"`, order = load order, `admin` first; disable with `"enabled": false`)
+* `conf/plugin_*.json`: one file per plugin
+* Durations: `"30s"`, `"15m"`, `"3h"`, `"14d"`, `"2w"` (a plain number = minutes)
+* Rules are a list under `"rules"` in `plugin_admin.json`; warn reasons live under `"warn_reasons"`, e.g. `!warn player tk` or `!kick player rule1`
+* `//` comments and a trailing comma are tolerated. On a typo the log names the file, line and column.
+
+`!reconfig` reloads all plugin files. If one of them is broken, its old settings stay active. `!die` stops the bot,
+`!restart` stops it with exit code 3 (systemd restarts it).
+
+## Custom plugins
+
+Put a file into `extplugins/` (see `extplugins/example.py`) and add it to `"plugins"` in `b3.json`:
+
+```json
+{"name": "example", "config": "plugin_example.json"}
+```
+
+A plugin inherits from `b3.plugin.Plugin` and registers events (`self.register_event`) and commands
+(`self.register_command`, or automatically from `"commands"` → method `cmd_<name>`) in `on_load()`.
+Recurring tasks use `self.every(seconds, coro)`.
+
+## Differences to the original B3
+
+This is a rewrite, not a 1:1 port. These parts are intentionally missing:
+
+* Games other than Urban Terror 4.3 and all other plugins (afk, chatlogger, countryfilter, ...)
+* MySQL/PostgreSQL: SQLite only, with its own simplified schema. Echelon and the old XLRstats web front end do not work with it.
+* Reading the log via FTP/HTTP (ftpytail/httpytail): `games.log` must be readable locally.
+* FrozenSand `auth-ban`: bans are handled by the bot's database. Banned players are kicked on connect and recognised by GUID and IP.
+  With `"use_auth_as_guid": true` the FrozenSand login is used as the player id.
+* XLRstats: opponents table, history and actions are missing. Assists come straight from the UrT 4.3 `Assist:` lines and are not deducted from the killer.
+* PowerAdminUrT: the skill balancer (`!skuffle` by skill) is replaced by `shuffleteams` and balancing by player count.
+* JSON configuration instead of INI/XML. Texts use `$name` instead of the mixed `%s`/`%(name)s` placeholders.
+
+## Tests
+
+```bash
+python3 -m pytest -q tests
+```
+
+The end-to-end tests start a simulated UrT server (RCON over UDP plus `games.log`) and play through typical scenarios:
+connect, `!iamgod`, censor, kills and XLRstats, team kill and `!fp`, tempban with recognition by GUID and IP, unban, aliases,
+groups, hidden commands, map change, PowerAdmin commands, adv, autodoc and bot support.
+The master test (`test_master_server`) only runs if PHP is installed and the master website sits next to the repository (`../b3master`);
+otherwise it is skipped.
+
+## Project layout
+
+```
+b3/              core (bot, RCON, log, database, events, config, autodoc)
+b3/games/        Urban Terror 4.3 parser
+b3/plugins/      bundled plugins
+conf/            configuration (b3.json + plugin_*.json), see CONFIG.md
+extplugins/      your own plugins (example: example.py)
+tests/           tests with a simulated UrT server
+```
+
+## License and credits
+
+b3py is a rewrite of [Big Brother Bot](https://github.com/BigBrotherBot/big-brother-bot) (© the BigBrotherBot team, GPL v2 or later).
+Some data and texts come from the original: the damage table of the UrT parser, the XLRstats skill formula,
+warn reasons, rules and spree messages. That is why b3py is licensed under the
+**GNU General Public License, version 2 or (at your option) any later version** – see [LICENSE](LICENSE).

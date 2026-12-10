@@ -1,0 +1,12 @@
+{
+  "commands": {"spamins": "mod"},
+  "settings": {
+    "max_spamins": 10,
+    "falloff_rate": 6.5,
+    "mod_level": "mod",
+    "repeat_points": 2,
+    "count_radio": true,
+    "radio_points": 1,
+    "warn_keyword": "spam"
+  }
+}

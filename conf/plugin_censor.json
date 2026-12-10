@@ -1,0 +1,20 @@
+{
+  "settings": {
+    "max_level": "admin",
+    "ignore_length": 3,
+    "badword_warning": "cuss",
+    "badname_warning": "badname",
+    "badname_kick_after": 3
+  },
+  "badwords": {
+    "fuck": "\\bf+u+c+k+",
+    "shit": "\\bs+h+i+t+",
+    "cunt": "\\bc+u+n+t+",
+    "nigger": "n+[i1]+g+[ge3]+r+",
+    "hurensohn": "h+u+r+e+n+s+o+h+n",
+    "fotze": "\\bf+o+t+z+e+",
+    "wichser": "\\bw+i+c+h+s+e+r+",
+    "missgeburt": "m+i+s+s?g+e+b+u+r+t+"
+  },
+  "badnames": {"nazi": "n+a+z+i+", "hitler": "h+[i1]+t+l+e+r+", "admin": "^\\W*admin\\W*$"}
+}

@@ -1,0 +1,21 @@
+[project]
+name = "b3py"
+version = "1.1.0"
+description = "Big Brother Bot rewrite for Urban Terror 4.3 (Python 3, asyncio, SQLite)"
+requires-python = ">=3.10"
+license = {text = "GPL-2.0-or-later"}
+readme = "README.md"
+dependencies = []
+
+[project.scripts]
+b3py = "b3.__main__:main"
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["b3*"]

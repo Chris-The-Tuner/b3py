@@ -1,0 +1,16 @@
+# systemd unit - copy to /etc/systemd/system/b3py.service and adjust paths/user
+[Unit]
+Description=b3py (Big Brother Bot) for Urban Terror
+After=network.target
+
+[Service]
+Type=simple
+User=urt
+WorkingDirectory=/home/urt/b3py
+ExecStart=/usr/bin/python3 -m b3 -c /home/urt/b3py/conf/b3.json
+# exit code 3 = !restart
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

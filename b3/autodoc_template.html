@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title - Commands</title>
+<style>
+  :root {
+    --bg: #0f1216; --panel: #171b21; --line: #262c35; --text: #e6e8eb; --muted: #8b939e;
+    --accent: #4fb3ff; --chip: #212833;
+    --guest: #8b939e; --user: #9fd36a; --reg: #4cc38a; --mod: #4fb3ff; --admin: #b48cff;
+    --fulladmin: #ff9f43; --senioradmin: #ff6b6b; --superadmin: #ff4d8d;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f5f6f8; --panel: #fff; --line: #e3e6ea; --text: #1b1f24; --muted: #5f6873; --chip: #eef1f4; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 32px 24px 16px; max-width: 1200px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -.01em; }
+  .sub { color: var(--muted); font-size: 14px; }
+  .sub code { color: var(--text); }
+  .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 20px; }
+  input[type=search] { flex: 1 1 260px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line);
+         background: var(--panel); color: var(--text); font-size: 15px; outline: none; }
+  input[type=search]:focus { border-color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--line); background: var(--chip); color: var(--text); border-radius: 999px;
+          padding: 6px 12px; font-size: 13px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+  .chip[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  main { max-width: 1200px; margin: 0 auto; padding: 0 24px 40px; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line);
+          border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600;
+       cursor: pointer; user-select: none; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+  .cmd { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-weight: 600; white-space: nowrap; }
+  .alias, .usage { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--muted); font-size: 13px; }
+  .plugin { color: var(--muted); font-size: 13px; }
+  .lvl { white-space: nowrap; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+  .empty { padding: 40px; text-align: center; color: var(--muted); }
+  footer { max-width: 1200px; margin: 0 auto; padding: 0 24px 32px; color: var(--muted); font-size: 12px; }
+  @media (max-width: 760px) {
+    thead { display: none; }
+    tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    td { display: block; border: 0; padding: 2px 14px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">$title</h1>
+  <div class="sub" id="sub"></div>
+  <div class="tools">
+    <input type="search" id="q" placeholder="Search commands…" autocomplete="off">
+    <div class="chips" id="levels"></div>
+  </div>
+</header>
+<main>
+  <table>
+    <thead><tr>
+      <th data-sort="name">Command</th><th data-sort="usage">Parameters</th><th data-sort="description">Description</th>
+      <th data-sort="plugin">Plugin</th><th data-sort="level">Level</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="empty" id="empty" hidden>No commands found.</div>
+  <noscript>$table</noscript>
+</main>
+<footer id="foot"></footer>
+<script>
+const DATA = $json_data;
+const byId = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let sortKey = "level", sortDir = 1, active = new Set();
+
+byId("sub").innerHTML = [DATA.server.address && `Server <code>${esc(DATA.server.address)}</code>`,
+  `${DATA.commands.length} commands`, `prefix <code>!</code> private · <code>@</code> public`]
+  .filter(Boolean).join(" · ");
+byId("foot").textContent = `Generated ${DATA.generated} by b3py ${DATA.b3_version}`;
+
+const groups = [...new Map(DATA.commands.map(c => [c.group_key, c])).values()].sort((a, b) => a.level - b.level);
+byId("levels").innerHTML = groups.map(g =>
+  `<button class="chip" data-g="${esc(g.group_key)}" aria-pressed="false">
+     <span class="dot" style="background:var(--${esc(g.group_key)})"></span>${esc(g.group)}</button>`).join("");
+byId("levels").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  active.has(b.dataset.g) ? active.delete(b.dataset.g) : active.add(b.dataset.g);
+  b.setAttribute("aria-pressed", active.has(b.dataset.g)); render();
+});
+document.querySelectorAll("th[data-sort]").forEach(th => th.addEventListener("click", () => {
+  sortDir = sortKey === th.dataset.sort ? -sortDir : 1; sortKey = th.dataset.sort; render();
+}));
+byId("q").addEventListener("input", render);
+
+function render() {
+  const q = byId("q").value.trim().toLowerCase();
+  const list = DATA.commands.filter(c =>
+    (!active.size || active.has(c.group_key)) &&
+    (!q || [c.name, ...c.aliases, c.description, c.usage, c.plugin].join(" ").toLowerCase().includes(q))
+  ).sort((a, b) => {
+    const x = a[sortKey], y = b[sortKey];
+    return (typeof x === "number" ? x - y : String(x).localeCompare(String(y))) * sortDir || a.name.localeCompare(b.name);
+  });
+  byId("rows").innerHTML = list.map(c => `<tr>
+    <td><span class="cmd">${esc(c.name)}</span>${c.aliases.length ? `<div class="alias">${c.aliases.map(esc).join(", ")}</div>` : ""}</td>
+    <td class="usage">${esc(c.usage)}</td>
+    <td>${esc(c.description)}</td>
+    <td class="plugin">${esc(c.plugin)}</td>
+    <td><span class="lvl"><span class="dot" style="background:var(--${esc(c.group_key)})"></span>${esc(c.group)}</span></td>
+  </tr>`).join("");
+  byId("empty").hidden = list.length > 0;
+}
+render();
+</script>
+</body>
+</html>

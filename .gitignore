@@ -1,0 +1,26 @@
+# runtime data
+data/
+logs/
+autodoc/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+
+# local config with passwords (template: conf/b3.json)
+conf/*.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
