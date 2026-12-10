@@ -29,6 +29,7 @@ Active b3py bots: **https://b3master.pro-gameservers.net**
 | autodoc | Command reference as an HTML page (search, group filter, dark/light), HTML table, JSON or XML – written to a file or uploaded via FTP |
 | publist | Reports the bot to the master list `b3master.pro-gameservers.net` (address, server name, version, parser) |
 | deathmsg | Funny chat messages for unusual deaths (drowning, falling, goomba stomps, boot kills, telefrags, admin slaps, ...) |
+| webapi | Signed JSON API (HMAC, IP allow list, optional TLS) for the web admin **b3web**, plus chat log. Off by default |
 | adv | Info/advertisement messages at a fixed interval, with `@nextmap`, `@admins`, `@topstats`, RSS feed (`@feed`) and rules |
 
 ## Installation
@@ -157,8 +158,9 @@ Recurring tasks use `self.every(seconds, coro)`.
 
 This is a rewrite, not a 1:1 port. These parts are intentionally missing:
 
-* Games other than Urban Terror 4.3 and all other plugins (afk, chatlogger, countryfilter, ...)
-* MySQL/PostgreSQL: SQLite only, with its own simplified schema. Echelon and the old XLRstats web front end do not work with it.
+* Games other than Urban Terror 4.3 and all other plugins (afk, countryfilter, ...); a chat log is part of `webapi`
+* MySQL/PostgreSQL: SQLite only, with its own simplified schema. Echelon and the old XLRstats web front end do not work with it –
+  use the `webapi` plugin with the web admin **b3web** instead (one web admin for several bots).
 * Reading the log via FTP/HTTP (ftpytail/httpytail): `games.log` must be readable locally.
 * FrozenSand `auth-ban`: bans are handled by the bot's database. Banned players are kicked on connect and recognised by GUID and IP.
   With `"use_auth_as_guid": true` the FrozenSand login is used as the player id.

@@ -170,3 +170,35 @@ UrT bot names are e.g. boa, cheetah, chicken, cobra, cockroach, cougar, goose, m
 `settings`: `minplayers`, `minlevel`, `defaultskill`, `Kfactor_high`, `Kfactor_low`, `Kswitch_confrontations`, `steepness`, `kill_bonus`, `assist_bonus`,
 `suicide_penalty_percent`, `tk_penalty_percent`, `provisional_ranking`, `exclude_bots`, `announce`, `silent`.
 `weapons`: skill multiplier per weapon (`"UT_MOD_KNIFE": 1.2`). `messages`: `cmd_xlrstats`, `cmd_xlrtopstats`.
+
+## plugin_webapi.json
+
+JSON API for the web admin **b3web** (Echelon-like front end, separate project). Disabled by default:
+set `"enabled": true` for `webapi` in `b3.json` and put a key into `conf/plugin_webapi.json`.
+Without a key of at least 32 characters the plugin opens no port and logs a random key you can use.
+
+| Key | Meaning |
+|---|---|
+| `settings.bind` / `port` | Address and port to listen on. `127.0.0.1` = only the same machine; `0.0.0.0` = all interfaces (then set `allow_ips`!) |
+| `settings.key` | Shared secret (same value in the web admin's `config.php`). Generate one with `openssl rand -hex 32` |
+| `settings.allow_ips` | Only these addresses/networks may connect, e.g. `["203.0.113.5", "10.0.0.0/24"]`. Empty = any |
+| `settings.max_clock_skew` | Seconds a request timestamp may differ from the bot's clock (both servers need NTP) |
+| `settings.max_failures` / `block_duration` | After this many bad signatures an IP is blocked for this long |
+| `settings.protect_level` | Players with this level or higher cannot be warned/kicked/banned through the API |
+| `settings.say_format` | Text for messages sent from the web (`$name`, `$text`) |
+| `settings.tls_cert` / `tls_key` | Certificate and key file (PEM) to serve HTTPS instead of HTTP |
+| `chatlog.enabled` | Store chat in the database (table `chatlog`) for the chat log and the player profile |
+| `chatlog.keep_days` | Delete chat lines older than this (0 = keep forever) |
+| `chatlog.live_buffer` | Number of recent chat lines kept in memory for the live chat |
+
+Every request is signed with HMAC-SHA256: the key never travels over the network, every request carries a
+timestamp and a one-time nonce (no replay). Signed string, joined with `\n`:
+`METHOD`, `path?query`, `timestamp`, `nonce`, `sha256(body)` as hex; headers `X-B3-Time`, `X-B3-Nonce`, `X-B3-Signature`.
+Without TLS the content (player names, IPs, chat) is still plain text on the wire – use `tls_cert`/`tls_key`,
+a VPN/WireGuard tunnel or keep both on the same network if that matters.
+
+Endpoints (`/api/v1/...`): `GET status`, `meta`, `players`, `clients?q=&by=&limit=&offset=`, `clients/<id>`,
+`clients/<id>/chat`, `penalties?type=&active=&client_id=&admin_id=`, `admins`, `chat?since=`, `chat/search?q=`,
+`maps`, `stats/top`; `POST clients/<id>/kick|tempban|ban|unban|warn|notice|group`, `penalties/<id>/disable`, `say`, `map`.
+Actions take `{"admin": {"id": <b3 client id or 0>, "name": "<web user>"}}`; penalties are stored with that admin
+and marked `web:<name>` in the `data` column.

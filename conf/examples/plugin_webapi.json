@@ -1,0 +1,20 @@
+{
+  "settings": {
+    "bind": "127.0.0.1",
+    "port": 8730,
+    "key": "",
+    "allow_ips": [],
+    "max_clock_skew": 60,
+    "max_failures": 10,
+    "block_duration": "15m",
+    "protect_level": 100,
+    "say_format": "^7(web) $name^7: $text",
+    "tls_cert": "",
+    "tls_key": ""
+  },
+  "chatlog": {
+    "enabled": true,
+    "keep_days": 30,
+    "live_buffer": 200
+  }
+}

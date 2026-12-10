@@ -38,6 +38,7 @@
     {"name": "adv", "config": "plugin_adv.json"},
     {"name": "deathmsg", "config": "plugin_deathmsg.json"},
     {"name": "publist", "config": "plugin_publist.json"},
+    {"name": "webapi", "config": "plugin_webapi.json", "enabled": false},
     {"name": "example", "enabled": false}
   ],
   "autodoc": {
