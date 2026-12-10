@@ -1,4 +1,5 @@
-"""webapi: small JSON API for an external web admin (b3web, an Echelon-like front end).
+"""webapi: small JSON API for an external web admin (b3pyweb, an Echelon-like front end:
+https://github.com/Chris-The-Tuner/b3pyweb).
 
 The API is meant to be called by a web server, never by a browser directly:
 

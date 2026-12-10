@@ -173,14 +173,14 @@ UrT bot names are e.g. boa, cheetah, chicken, cobra, cockroach, cougar, goose, m
 
 ## plugin_webapi.json
 
-JSON API for the web admin **b3web** (Echelon-like front end, separate project). Disabled by default:
+JSON API for the web admin **[b3pyweb](https://github.com/Chris-The-Tuner/b3pyweb)** (Echelon-like front end, separate project). Disabled by default:
 set `"enabled": true` for `webapi` in `b3.json` and put a key into `conf/plugin_webapi.json`.
 Without a key of at least 32 characters the plugin opens no port and logs a random key you can use.
 
 | Key | Meaning |
 |---|---|
 | `settings.bind` / `port` | Address and port to listen on. `127.0.0.1` = only the same machine; `0.0.0.0` = all interfaces (then set `allow_ips`!) |
-| `settings.key` | Shared secret (same value in the web admin's `config.php`). Generate one with `openssl rand -hex 32` |
+| `settings.key` | Shared secret (same value in the `config.php` of b3pyweb). Generate one with `openssl rand -hex 32` |
 | `settings.allow_ips` | Only these addresses/networks may connect, e.g. `["203.0.113.5", "10.0.0.0/24"]`. Empty = any |
 | `settings.max_clock_skew` | Seconds a request timestamp may differ from the bot's clock (both servers need NTP) |
 | `settings.max_failures` / `block_duration` | After this many bad signatures an IP is blocked for this long |
