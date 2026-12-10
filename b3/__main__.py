@@ -47,7 +47,11 @@ def main(argv=None) -> int:
         print(e, file=sys.stderr)
         return 2
     setup_logging(cfg, cfg_path.parent, args.verbose)
-    bot = Bot(cfg_path)
+    try:
+        bot = Bot(cfg_path)
+    except ValueError as e:      # e.g. unknown parser
+        print(e, file=sys.stderr)
+        return 2
     try:
         return asyncio.run(bot.run())
     except KeyboardInterrupt:

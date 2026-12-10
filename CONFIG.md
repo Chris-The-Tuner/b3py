@@ -24,6 +24,7 @@ and a trailing comma after the last element. The bundled files are plain JSON th
 | Key | Meaning |
 |---|---|
 | `b3.bot_name` | Name in the startup message |
+| `b3.parser` | Game parser, currently `iourt43` (Urban Terror 4.3) |
 | `b3.bot_prefix` | Prefix in front of every chat message of the bot |
 | `b3.database` | SQLite file (relative to b3.json) |
 | `b3.logfile` / `b3.log_level` | Log file (empty = console only), `DEBUG`/`INFO`/`WARNING`/`ERROR` |

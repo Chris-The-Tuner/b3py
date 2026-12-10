@@ -1,6 +1,7 @@
 {
   "b3": {
     "bot_name": "b3",
+    "parser": "iourt43",
     "bot_prefix": "^0(^2b3^0)^7:",
     "database": "../data/b3.db",
     "logfile": "../logs/b3.log",

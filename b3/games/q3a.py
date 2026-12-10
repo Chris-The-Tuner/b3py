@@ -1,0 +1,197 @@
+"""Common base for Quake 3 engine games (ioquake3 and derivatives).
+
+Covers what all of them share: the RCON text protocol (say, tell, cvars, status,
+dumpuser, fdir), the "  0:00 Action: data" log format and userinfo strings.
+A concrete game (e.g. Urban Terror) subclasses this and adds its log handlers.
+"""
+from __future__ import annotations
+
+import logging
+import re
+
+from ..clients import Team
+from ..functions import sanitize_rcon, strip_colors
+from .base import Game
+
+log = logging.getLogger("b3.q3a")
+
+RE_TIME = re.compile(r"^\s*(?:\d+:\d+(?:\.\d+)?\s+)?")
+RE_INFOSTRING = re.compile(r"\\([^\\]+)\\([^\\]*)")
+RE_CVAR = re.compile(r'"(?P<cvar>[a-z0-9_.]+)"\s+is:\s*"(?P<value>.*?)(?:\^7)?"', re.I)
+RE_STATUS_LINE = re.compile(
+    r"^\s*(?P<slot>\d+)\s+(?P<score>-?\d+)\s+(?P<ping>\d+|CNCT|ZMBI)\s+(?P<name>.*?)\s+"
+    r"(?P<last>\d+)\s+(?P<ip>\S+)\s+(?P<qport>\d+)\s+(?P<rate>\d+)$", re.I)
+
+
+def parse_infostring(data: str) -> dict[str, str]:
+    if not data.startswith("\\"):
+        data = "\\" + data
+    return {k: v for k, v in RE_INFOSTRING.findall(data)}
+
+
+def team_from(value) -> Team:
+    v = str(value).strip().lower()
+    return {"1": Team.RED, "red": Team.RED, "2": Team.BLUE, "blue": Team.BLUE,
+            "3": Team.SPEC, "spectator": Team.SPEC, "0": Team.FREE, "free": Team.FREE}.get(v, Team.UNKNOWN)
+
+
+class Quake3Game(Game):
+    """Quake 3 engine defaults. Subclasses fill ``self._handlers`` and ``gametypes``."""
+
+    #: g_gametype number -> short name
+    gametypes: dict[str, str] = {}
+
+    def __init__(self, bot):
+        super().__init__(bot)
+        # log action (lower case, without colon) -> handler(data)
+        self._handlers: dict[str, object] = {}
+
+    # ================================================================== RCON
+    async def write(self, command: str, **kw) -> str:
+        return await self.bot.rcon.send(command, **kw)
+
+    async def say(self, text: str):
+        for line in self._lines(text):
+            await self.write(f"say {line}", want_reply=False)
+
+    async def tell(self, cid, text: str):
+        for line in self._lines(text):
+            await self.write(f"tell {cid} {line}", want_reply=False)
+
+    async def kick(self, cid, reason: str = ""):
+        await self.write(f"clientkick {cid}")
+
+    async def get_cvar(self, name: str) -> str | None:
+        data = await self.write(name)
+        m = RE_CVAR.search(data)
+        if m and m.group("cvar").lower() == name.lower():
+            return m.group("value")
+        return None
+
+    async def set_cvar(self, name: str, value):
+        await self.write(f'set {name} "{sanitize_rcon(str(value))}"')
+
+    async def get_status(self) -> dict[str, dict]:
+        """Parse the 'status' command: slot -> {name, score, ping, ip}."""
+        out: dict[str, dict] = {}
+        data = await self.write("status")
+        for line in data.splitlines():
+            m = RE_STATUS_LINE.match(line)
+            if not m or m.group("ping") == "ZMBI":
+                continue
+            d = m.groupdict()
+            d["ip"] = d["ip"].split(":")[0]
+            d["ping"] = 999 if d["ping"] == "CNCT" else int(d["ping"])
+            d["team"] = Team.UNKNOWN
+            out[d["slot"]] = d
+        return out
+
+    async def get_players(self) -> dict[str, dict]:
+        return await self.get_status()
+
+    async def get_pings(self) -> dict[str, int]:
+        return {cid: p["ping"] for cid, p in (await self.get_status()).items()}
+
+    async def dumpuser(self, cid) -> dict[str, str] | None:
+        data = await self.write(f"dumpuser {cid}")
+        lines = data.splitlines()
+        if not lines or lines[0].strip() != "userinfo":
+            return None
+        info: dict[str, str] = {}
+        for line in lines[2:]:
+            if line.strip():
+                info[line[:20].strip()] = line[20:].strip()
+        return info
+
+    async def get_maps(self, refresh: bool = False) -> list[str]:
+        if self._maps_cache is not None and not refresh:
+            return self._maps_cache
+        data = await self.write("fdir *.bsp", timeout=5)
+        maps = []
+        for line in data.splitlines():
+            m = re.match(r"^maps/(?P<map>.+)\.bsp$", line.strip(), re.I)
+            if m:
+                maps.append(m.group("map"))
+        self._maps_cache = sorted(set(maps))
+        return self._maps_cache
+
+    async def change_map(self, mapname: str):
+        await self.write(f"map {sanitize_rcon(mapname)}", want_reply=False)
+
+    async def cycle_map(self):
+        await self.write("vstr nextmap", want_reply=False)
+
+    async def get_next_map(self) -> str | None:
+        nm = await self.get_cvar("g_nextmap")
+        return nm.strip() if nm else None
+
+    # ================================================================== startup
+    async def startup(self):
+        hostname = await self.get_cvar("sv_hostname")
+        if hostname is None:
+            log.error("No RCON reply from the server - check password/IP/port. The bot keeps running.")
+        else:
+            self.state.cvars["sv_hostname"] = hostname
+            log.info("Connected to server: %s", strip_colors(hostname))
+        gt = await self.get_cvar("g_gametype")
+        if gt is not None:
+            self.state.game_type = self.gametypes.get(gt.strip(), gt.strip())
+        mapname = await self.get_cvar("mapname")
+        if mapname:
+            self.state.map_name = mapname.strip()
+        await self.sync_players(initial=True)
+
+    async def sync_players(self, initial: bool = False):
+        """Pick up players that are already connected (via dumpuser) and drop those that left."""
+        players = await self.get_players()
+        if not players and not initial:
+            return  # no reply - better not remove anyone
+        for cid, p in players.items():
+            client = self.bot.clients.by_cid(cid)
+            if client is None:
+                info = await self.dumpuser(cid)
+                if info:
+                    await self.on_userinfo(cid, info)
+                    client = self.bot.clients.by_cid(cid)
+            if client is not None:
+                self.update_from_players(client, p)
+        for client in list(self.bot.clients):
+            if client.cid not in players and players:
+                log.info("Sync: %s is no longer on the server", client)
+                await self._disconnect(client.cid)
+
+    def update_from_players(self, client, info: dict):
+        """Hook: copy extra data from get_players() onto a client."""
+        if info.get("team") not in (None, Team.UNKNOWN):
+            client.team = info["team"]
+
+    async def on_userinfo(self, cid: str, info: dict[str, str]):
+        """Hook: create/update a client from a userinfo dict. Implemented by the game."""
+        raise NotImplementedError
+
+    # ================================================================== log
+    def parse_special(self, line: str) -> bool:
+        """Hook for lines that do not follow "Action: data". Return True if handled."""
+        return False
+
+    async def parse_line(self, raw: str):
+        line = RE_TIME.sub("", raw, count=1).strip()
+        if not line or line.startswith("---"):
+            return
+        if self.parse_special(line):
+            return
+        if ":" not in line:
+            return
+        action, _, data = line.partition(":")
+        action = action.strip().lower()
+        if " " in action:
+            return
+        handler = self._handlers.get(action)
+        if handler is None:
+            return
+        try:
+            r = handler(data.strip())
+            if hasattr(r, "__await__"):
+                await r
+        except Exception:
+            log.exception("Error while processing: %s", line)

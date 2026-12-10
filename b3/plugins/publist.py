@@ -40,7 +40,7 @@ class PublistPlugin(Plugin):
             "port": cfg.getint("server", "port", 27960),
             "hostname": self.bot.state.cvars.get("sv_hostname", ""),
             "b3_version": __version__,
-            "parser": "iourt43",
+            "parser": self.bot.game.name,
         }
 
     def _post(self, data: dict) -> str:

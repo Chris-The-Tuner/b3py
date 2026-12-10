@@ -19,6 +19,7 @@ OFF = ("off", "0", "no", "false")
 class PowerAdminUrtPlugin(Plugin):
     name = "poweradminurt"
     requires = ("admin",)
+    games = ("iourt43",)
 
     def on_load(self):
         c = self.config

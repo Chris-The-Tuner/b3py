@@ -95,6 +95,28 @@ Everything lives in `conf/` as JSON. **Every setting is explained in [CONFIG.md]
 `!reconfig` reloads all plugin files. If one of them is broken, its old settings stay active. `!die` stops the bot,
 `!restart` stops it with exit code 3 (systemd restarts it).
 
+## Other games
+
+All game specific code lives in `b3/games/`. The rest of the bot (admin system, bans, warnings, stats, ...)
+only talks to the interface in `b3/games/base.py`, so adding a game means writing one parser:
+
+| File | Purpose |
+|---|---|
+| `b3/games/base.py` | `Game` – the interface every parser implements (`say`, `tell`, `kick`, `get_players`, `startup`, `parse_line`, optional `bigtext`, cvars, maps, `force_team`, ...) |
+| `b3/games/q3a.py` | `Quake3Game` – shared code for Quake 3 engine games: RCON text protocol, `status`, `dumpuser`, cvars, map list, `Action: data` log lines |
+| `b3/games/urt43.py` | `UrT43` – Urban Terror 4.3, built on `Quake3Game` |
+| `b3/games/__init__.py` | `PARSERS` – maps the `"parser"` value in `b3.json` to a class |
+
+Steps for a new game:
+
+1. Subclass `Quake3Game` (Quake 3 engine games such as OpenArena, Smokin' Guns or Wolfenstein: ET) or `Game` (anything else).
+2. Set `name`, `label`, `gametypes`/`team_game_types` and map log actions to handlers in `self._handlers`.
+   Handlers turn log lines into events (`self._q(EventType.CLIENT_KILL, client=..., target=..., data=...)`).
+3. Register the class in `PARSERS` and select it with `"parser"` in `b3.json`.
+4. Plugins that only make sense for one game declare it: `games = ("iourt43",)` (as `poweradminurt` does). They are skipped for other parsers.
+
+Contributions for further games are welcome – ideally with sample log lines and a test in `tests/`.
+
 ## Custom plugins
 
 Put a file into `extplugins/` (see `extplugins/example.py`) and add it to `"plugins"` in `b3.json`:
@@ -136,7 +158,7 @@ otherwise it is skipped.
 
 ```
 b3/              core (bot, RCON, log, database, events, config, autodoc)
-b3/games/        Urban Terror 4.3 parser
+b3/games/        game parsers (base interface, Quake 3 base, Urban Terror 4.3)
 b3/plugins/      bundled plugins
 conf/            configuration (b3.json + plugin_*.json), see CONFIG.md
 extplugins/      your own plugins (example: example.py)

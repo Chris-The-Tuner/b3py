@@ -16,7 +16,7 @@ from .clients import Client, ClientManager
 from .config import Config
 from .events import Event, EventBus, EventType as E
 from .functions import minutes_str
-from .games.urt43 import UrT43
+from .games import load_parser
 from .logreader import LogTail
 from .plugin import CommandRegistry, Plugin
 from .rcon import Rcon
@@ -68,7 +68,7 @@ class Bot:
             delay=self.config.getfloat("server", "rcon_delay", 0.12),
             timeout=self.config.getfloat("server", "rcon_timeout", 1.5),
         )
-        self.game = UrT43(self)
+        self.game = load_parser(self.config.getstr("b3", "parser", "iourt43"))(self)
         self.autodoc = AutoDoc(self)
         self.messages = dict(DEFAULT_MESSAGES)
         self.messages.update(self.config.section("messages"))
@@ -128,6 +128,10 @@ class Bot:
                 cls = cands[0] if cands else None
             if cls is None:
                 log.error("Plugin %s: no plugin class found", name)
+                continue
+            if cls.games and self.game.name not in cls.games:
+                log.warning("Plugin %s only works with %s - skipped for parser %s",
+                            name, ", ".join(cls.games), self.game.name)
                 continue
             plugin = cls(self, conf)
             plugin.name = plugin.name or name

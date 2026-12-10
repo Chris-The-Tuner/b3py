@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING
 
 from ..clients import Client, Team
 from ..events import Event, EventType as E
-from ..functions import fuzzy_best, sanitize_rcon, strip_colors, wrap_text
+from ..functions import sanitize_rcon, strip_colors
+from .q3a import Quake3Game, parse_infostring, team_from
 
 if TYPE_CHECKING:
     from ..bot import Bot
@@ -84,7 +85,6 @@ GAMETYPE_IDS = {v: k for k, v in GAMETYPES.items()}
 TEAM_GAMETYPES = {"tdm", "ts", "ftl", "cah", "ctf", "bm", "freeze"}
 
 # --- regexes for single actions
-RE_TIME = re.compile(r"^\s*(?:\d+:\d+(?:\.\d+)?\s+)?")
 RE_KILL = re.compile(r"^(?P<acid>\d+)\s(?P<cid>\d+)\s(?P<weap>\d+):\s*(?P<text>.*)$")
 RE_HIT = re.compile(r"^(?P<cid>\d+)\s(?P<acid>\d+)\s(?P<hitloc>\d+)\s(?P<weap>\d+):\s*(?P<text>.*)$")
 RE_ASSIST = re.compile(r"^(?P<acid>\d+)\s(?P<kcid>\d+)\s(?P<dcid>\d+):\s*(?P<text>.*)$")
@@ -100,57 +100,24 @@ RE_JUMP = re.compile(r"^(?P<cid>\d+) - way: (?P<way>\d+)(?: - time: (?P<time>\d+
                      r"(?: - attempt: (?P<num>\d+) of (?P<max>\d+))?$")
 RE_BOMB = re.compile(r"^Bomb (?:was|has been) (?P<sub>[a-z]+) by (?P<cid>\d+)", re.I)
 RE_BOMBHOLDER = re.compile(r"^Bombholder is (?P<cid>\d+)", re.I)
-RE_INFOSTRING = re.compile(r"\\([^\\]+)\\([^\\]*)")
-RE_CVAR = re.compile(r'"(?P<cvar>[a-z0-9_.]+)"\s+is:\s*"(?P<value>.*?)(?:\^7)?"', re.I)
 RE_PLAYERS_LINE = re.compile(
     r"^(?P<slot>\d+):(?P<name>.*)\s+TEAM:(?P<team>RED|BLUE|SPECTATOR|FREE)\s+KILLS:(?P<kills>-?\d+)\s+"
     r"DEATHS:(?P<deaths>\d+)\s+ASSISTS:(?P<assists>\d+)\s+PING:(?P<ping>\d+|CNCT|ZMBI)\s+"
     r"AUTH:(?P<auth>.*?)\s+IP:(?P<ip>.*)$", re.I)
-RE_STATUS_LINE = re.compile(
-    r"^\s*(?P<slot>\d+)\s+(?P<score>-?\d+)\s+(?P<ping>\d+|CNCT|ZMBI)\s+(?P<name>.*?)\s+"
-    r"(?P<last>\d+)\s+(?P<ip>\S+)\s+(?P<qport>\d+)\s+(?P<rate>\d+)$", re.I)
 
 
-def parse_infostring(data: str) -> dict[str, str]:
-    if not data.startswith("\\"):
-        data = "\\" + data
-    return {k: v for k, v in RE_INFOSTRING.findall(data)}
-
-
-def team_from(value) -> Team:
-    v = str(value).strip().lower()
-    return {"1": Team.RED, "red": Team.RED, "2": Team.BLUE, "blue": Team.BLUE,
-            "3": Team.SPEC, "spectator": Team.SPEC, "0": Team.FREE, "free": Team.FREE}.get(v, Team.UNKNOWN)
-
-
-class GameState:
-    def __init__(self):
-        self.map_name = ""
-        self.game_type = ""
-        self.mod_name = ""
-        self.timelimit = ""
-        self.fraglimit = ""
-        self.capturelimit = ""
-        self.rounds = 0
-        self.map_start = time.time()
-        self.round_start = time.time()
-        self.cvars: dict[str, str] = {}
-
-    @property
-    def is_team_game(self) -> bool:
-        return self.game_type in TEAM_GAMETYPES
-
-
-class UrT43:
+class UrT43(Quake3Game):
     """Parser and control for an Urban Terror 4.3 server."""
 
+    name = "iourt43"
+    label = "Urban Terror 4.3"
+    gametypes = GAMETYPES
+    team_game_types = TEAM_GAMETYPES
+    map_prefixes = ("ut4_", "ut_")
+
     def __init__(self, bot: "Bot"):
-        self.bot = bot
-        self.state = GameState()
-        self.line_length = bot.config.getint("server", "line_length", 90)
-        self.msg_prefix = bot.config.get("b3", "bot_prefix", "^0(^2b3^0)^7:") or ""
+        super().__init__(bot)
         self.use_auth_as_guid = bot.config.getbool("server", "use_auth_as_guid", False)
-        self._maps_cache: list[str] | None = None
         self._handlers = {
             "clientconnect": self.on_clientconnect,
             "clientuserinfo": self.on_clientuserinfo,
@@ -187,39 +154,12 @@ class UrT43:
         }
 
     # ================================================================== output
-    async def write(self, command: str, **kw) -> str:
-        return await self.bot.rcon.send(command, **kw)
-
-    def _lines(self, text: str, prefix: bool = True) -> list[str]:
-        text = sanitize_rcon(text)
-        if prefix and self.msg_prefix:
-            text = f"{self.msg_prefix} {text}"
-        return wrap_text(text, self.line_length)
-
-    async def say(self, text: str):
-        for line in self._lines(text):
-            await self.write(f"say {line}", want_reply=False)
-
-    async def tell(self, cid, text: str):
-        for line in self._lines(text):
-            await self.write(f"tell {cid} {line}", want_reply=False)
-
     async def bigtext(self, text: str):
         await self.write(f'bigtext "{sanitize_rcon(text)}"', want_reply=False)
 
     async def kick(self, cid, reason: str = ""):
         reason = sanitize_rcon(strip_colors(reason))[:60]
         await self.write(f'kick {cid} "{reason}"' if reason else f"kick {cid}")
-
-    async def get_cvar(self, name: str) -> str | None:
-        data = await self.write(name)
-        m = RE_CVAR.search(data)
-        if m and m.group("cvar").lower() == name.lower():
-            return m.group("value")
-        return None
-
-    async def set_cvar(self, name: str, value):
-        await self.write(f'set {name} "{sanitize_rcon(str(value))}"')
 
     async def get_players(self) -> dict[str, dict]:
         """'players' (UrT 4.2+): slot -> {name, team, kills, deaths, ping, auth, ip}."""
@@ -238,56 +178,6 @@ class UrT43:
                 result[d["slot"]] = d
         return result
 
-    async def get_pings(self) -> dict[str, int]:
-        pings: dict[str, int] = {}
-        data = await self.write("status")
-        for line in data.splitlines():
-            m = RE_STATUS_LINE.match(line)
-            if not m or m.group("ping") == "ZMBI":
-                continue
-            try:
-                pings[m.group("slot")] = int(m.group("ping"))
-            except ValueError:
-                pings[m.group("slot")] = 999
-        return pings
-
-    async def dumpuser(self, cid) -> dict[str, str] | None:
-        data = await self.write(f"dumpuser {cid}")
-        lines = data.splitlines()
-        if not lines or lines[0].strip() != "userinfo":
-            return None
-        info: dict[str, str] = {}
-        for line in lines[2:]:
-            if not line.strip():
-                continue
-            key = line[:20].strip()
-            info[key] = line[20:].strip()
-        return info
-
-    async def get_maps(self, refresh: bool = False) -> list[str]:
-        if self._maps_cache is not None and not refresh:
-            return self._maps_cache
-        data = await self.write("fdir *.bsp", timeout=5)
-        maps = []
-        for line in data.splitlines():
-            m = re.match(r"^maps/(?P<map>.+)\.bsp$", line.strip(), re.I)
-            if m:
-                maps.append(m.group("map"))
-        self._maps_cache = sorted(set(maps))
-        return self._maps_cache
-
-    async def find_map(self, name: str) -> list[str]:
-        maps = await self.get_maps()
-        if not maps:
-            return [name]
-        hits = fuzzy_best(name, maps)
-        if not hits:
-            hits = fuzzy_best("ut4_" + name, maps)
-        return hits
-
-    async def change_map(self, mapname: str):
-        await self.write(f"map {sanitize_rcon(mapname)}", want_reply=False)
-
     async def cycle_map(self):
         await self.write("cyclemap", want_reply=False)
 
@@ -301,77 +191,32 @@ class UrT43:
     async def force_team(self, cid, team: str):
         await self.write(f"forceteam {cid} {team}")
 
-    # ================================================================== Start/Sync
-    async def startup(self):
-        hostname = await self.get_cvar("sv_hostname")
-        if hostname is None:
-            log.error("No RCON reply from the server - check password/IP/port. The bot keeps running.")
-        else:
-            self.state.cvars["sv_hostname"] = hostname
-            log.info("Connected to server: %s", strip_colors(hostname))
-        gt = await self.get_cvar("g_gametype")
-        if gt is not None:
-            self.state.game_type = GAMETYPES.get(gt.strip(), gt.strip())
-        mapname = await self.get_cvar("mapname")
-        if mapname:
-            self.state.map_name = mapname.strip()
-        await self.sync_players(initial=True)
+    # ================================================================== start/sync
+    def update_from_players(self, client, info: dict):
+        client.team = info["team"]
+        if info.get("auth") and info["auth"] not in ("---", "") and not client.auth:
+            client.auth = info["auth"]
 
-    async def sync_players(self, initial: bool = False):
-        """Sync the player list with the server (on startup and map change)."""
-        players = await self.get_players()
-        if not players and not initial:
-            return  # no reply - better not remove anyone
-        for cid, p in players.items():
-            client = self.bot.clients.by_cid(cid)
-            if client is None:
-                info = await self.dumpuser(cid)
-                if info:
-                    await self._userinfo(cid, info)
-                    client = self.bot.clients.by_cid(cid)
-            if client is not None:
-                client.team = p["team"]
-                if p.get("auth") and p["auth"] not in ("---", "") and not client.auth:
-                    client.auth = p["auth"]
-        for client in list(self.bot.clients):
-            if client.cid not in players and players:
-                log.info("Sync: %s is no longer on the server", client)
-                await self._disconnect(client.cid)
-
-    # ================================================================== Log
-    async def parse_line(self, raw: str):
-        line = RE_TIME.sub("", raw, count=1).strip()
-        if not line or line.startswith("---"):
-            return None
-        # special cases without "action: data"
+    # ================================================================== log
+    def parse_special(self, line: str) -> bool:
+        """Lines without "action: data"."""
         if line.startswith("Flag Return:"):
-            return self.bot.events.queue(Event(E.GAME_FLAG_RETURNED, data=line.split(":", 1)[1].strip()))
+            self.bot.events.queue(Event(E.GAME_FLAG_RETURNED, data=line.split(":", 1)[1].strip()))
+            return True
         if line.startswith("Bombholder"):
             m = RE_BOMBHOLDER.match(line)
-            return self._action(m.group("cid"), "bomb_holder_spawn") if m else None
+            if m:
+                self._action(m.group("cid"), "bomb_holder_spawn")
+            return True
         if line.startswith("Bomb "):
             m = RE_BOMB.match(line)
-            return self._action(m.group("cid"), f"bomb_{m.group('sub').lower()}") if m else None
+            if m:
+                self._action(m.group("cid"), f"bomb_{m.group('sub').lower()}")
+            return True
         if line.startswith("Pop!"):
-            return self.bot.events.queue(Event(E.BOMB_EXPLODED))
-        if ":" not in line:
-            return None
-        action, _, data = line.partition(":")
-        action = action.strip().lower()
-        if " " in action:
-            return None
-        handler = self._handlers.get(action)
-        if handler is None:
-            return None
-        try:
-            r = handler(data.strip())
-            if hasattr(r, "__await__"):
-                await r
-        except Exception:
-            log.exception("Error while processing: %s", line)
-
-    def _q(self, etype, **kw):
-        self.bot.events.queue(Event(etype, **kw))
+            self.bot.events.queue(Event(E.BOMB_EXPLODED))
+            return True
+        return False
 
     # ------------------------------------------------------------------ Clients
     def on_clientconnect(self, data):
@@ -381,9 +226,9 @@ class UrT43:
         cid, _, info = data.partition(" ")
         if not cid.isdigit():
             return
-        await self._userinfo(cid, parse_infostring(info.strip()))
+        await self.on_userinfo(cid, parse_infostring(info.strip()))
 
-    async def _userinfo(self, cid: str, info: dict[str, str]):
+    async def on_userinfo(self, cid: str, info: dict[str, str]):
         bot_player = False
         if "cl_guid" not in info and "skill" in info:
             bot_player = True
@@ -456,15 +301,6 @@ class UrT43:
 
     async def on_clientdisconnect(self, data):
         await self._disconnect(data.strip())
-
-    async def _disconnect(self, cid):
-        client = self.bot.clients.remove(cid)
-        if client:
-            client.save()
-            self._q(E.CLIENT_DISCONNECT, client=client, data=cid)
-
-    def _client(self, cid) -> Client | None:
-        return self.bot.clients.by_cid(cid)
 
     # ------------------------------------------------------------------ combat
     def on_hit(self, data):

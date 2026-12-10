@@ -601,3 +601,36 @@ def test_master_server(tmp_path):
     finally:
         php.terminate()
         php.wait(5)
+
+
+class OtherGame:
+    """Placeholder parser class for the registry test (set up in the test)."""
+
+
+def test_parser_registry_and_plugin_gating(tmp_path, monkeypatch):
+    from b3 import games
+    from b3.games.urt43 import UrT43
+
+    with pytest.raises(ValueError, match="Unknown parser"):
+        games.load_parser("doom3")
+    assert games.load_parser("iourt43") is UrT43
+
+    # a different game: UrT-only plugins must be skipped, the rest loads
+    global OtherGame
+
+    class OtherGame(UrT43):
+        name = "othergame"
+
+    monkeypatch.setitem(games.PARSERS, "othergame", "tests.test_e2e:OtherGame")
+    log = tmp_path / "games.log"
+    log.write_text("")
+    cfgp = make_config(tmp_path, 27999, log)
+    b3 = load_json(cfgp)
+    b3["b3"]["parser"] = "othergame"
+    cfgp.write_text(dumps_pretty(b3), encoding="utf-8")
+    bot = Bot(cfgp)
+    assert bot.game.name == "othergame"
+    bot.load_plugins()
+    assert "poweradminurt" not in bot.plugins
+    assert {"admin", "censor", "xlrstats", "adv", "welcome"} <= set(bot.plugins)
+    bot.storage.close()

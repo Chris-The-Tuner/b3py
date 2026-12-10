@@ -67,6 +67,8 @@ class Plugin:
 
     name: str = ""
     requires: tuple[str, ...] = ()
+    #: parsers this plugin works with (empty = all games)
+    games: tuple[str, ...] = ()
 
     def __init__(self, bot: "Bot", config: Config | None):
         self.bot = bot
