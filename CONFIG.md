@@ -3,6 +3,13 @@
 All settings live in `conf/` as JSON. The loader also accepts `//` and `/* */` comments
 and a trailing comma after the last element. The bundled files are plain JSON though, so any editor can validate them.
 
+**Defaults and your settings:** the files in `conf/examples/` are the shipped defaults and get updated by `./update.sh`.
+Your own settings go into `conf/` using the same file name – only the keys you change.
+They are merged over the examples (objects key by key, the `"plugins"` list by `"name"`, other lists are replaced).
+`!advsave` also writes to `conf/`. See [conf/README.md](conf/README.md).
+
+The tables below use the file names; the defaults for every key are in the file of the same name in `conf/examples/`.
+
 **General**
 
 * **Groups/levels**: `"guest"`, `"user"`, `"reg"`, `"mod"`, `"admin"`, `"fulladmin"`, `"senioradmin"`, `"superadmin"` or a number (0–100)
@@ -88,6 +95,18 @@ and a trailing comma after the last element. The bundled files are plain JSON th
 Keywords (each as a whole message): `@nextmap`, `@time`, `@admins`, `@regulars`, `@topstats` (XLRstats),
 `@feed` (round robin), `@feed 0` (newest entry), `/spam#key` or `/spam#rule1`. Empty results, e.g. no admins online, are skipped.
 `!advadd`, `!advrem` and `!advrate` only change the running bot. `!advsave` writes the list to the file.
+
+## plugin_deathmsg.json
+
+| Key | Meaning |
+|---|---|
+| `settings.enabled` | Messages on/off (also with `!deathmsg on/off`) |
+| `settings.chance` | Probability in percent that a message is shown |
+| `settings.cooldown` | Minimum seconds between two messages |
+| `settings.output` | `say` (chat) or `bigtext` |
+| `messages` | Per means of death a list of texts, one is picked at random. Keys are the names from the Kill: log line, e.g. `MOD_WATER`, `MOD_FALLING`, `UT_MOD_GOOMBA`, `UT_MOD_KICKED`, `MOD_TELEFRAG`, `UT_MOD_SLAPPED`. Placeholders: `$victim`, `$killer` |
+
+Causes without an entry stay silent, so normal weapon kills never trigger a message.
 
 ## plugin_publist.json
 

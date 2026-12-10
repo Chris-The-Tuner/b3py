@@ -36,6 +36,7 @@
     {"name": "stats", "config": "plugin_stats.json"},
     {"name": "xlrstats", "config": "plugin_xlrstats.json"},
     {"name": "adv", "config": "plugin_adv.json"},
+    {"name": "deathmsg", "config": "plugin_deathmsg.json"},
     {"name": "publist", "config": "plugin_publist.json"},
     {"name": "example", "enabled": false}
   ],

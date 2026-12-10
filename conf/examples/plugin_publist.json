@@ -1,0 +1,4 @@
+{
+  "commands": {"publist": "senioradmin"},
+  "settings": {"url": "https://b3master.pro-gameservers.net/api/heartbeat.php", "interval": "5m"}
+}

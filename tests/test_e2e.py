@@ -19,14 +19,20 @@ ROOT = Path(__file__).resolve().parent.parent
 PW = "secret"
 
 
+def cfg_load(conf: Path, name: str) -> dict:
+    """Your settings file if present, otherwise the shipped example."""
+    p = conf / name
+    return load_json(p if p.exists() else conf / "examples" / name)
+
+
 def make_config(tmp: Path, port: int, log: Path) -> Path:
     conf = tmp / "conf"
     shutil.copytree(ROOT / "conf", conf)
-    b3 = load_json(conf / "b3.json")
+    b3 = cfg_load(conf, "b3.json")
     b3["server"].update(port=port, rcon_password=PW, game_log=str(log), rcon_delay=0.005, rcon_timeout=0.4)
     b3["b3"].update(database=str(tmp / "b3.db"), logfile="")
     (conf / "b3.json").write_text(dumps_pretty(b3), encoding="utf-8")
-    w = load_json(conf / "plugin_welcome.json")
+    w = cfg_load(conf, "plugin_welcome.json")
     w["settings"]["delay"] = 0
     (conf / "plugin_welcome.json").write_text(dumps_pretty(w), encoding="utf-8")
     # feed from a local file
@@ -34,7 +40,7 @@ def make_config(tmp: Path, port: int, log: Path) -> Path:
     feed.write_text('<?xml version="1.0"?><rss><channel><title>x</title>'
                     '<item><title>Server update tonight</title></item>'
                     '<item><title>New maps online</title></item></channel></rss>', encoding="utf-8")
-    a = load_json(conf / "plugin_adv.json")
+    a = cfg_load(conf, "plugin_adv.json")
     a["settings"]["rate"] = "10m"   # ticks are triggered manually in the test
     a["newsfeed"]["url"] = feed.as_uri()
     a["ads"] = ["^7Hello world", "@feed 1", "@nextmap", "/spam#rule2", "@regulars"]
@@ -43,7 +49,7 @@ def make_config(tmp: Path, port: int, log: Path) -> Path:
         if entry["name"] == "publist":
             entry["enabled"] = False
     (conf / "b3.json").write_text(dumps_pretty(b3), encoding="utf-8")
-    pa = load_json(conf / "plugin_poweradminurt.json")
+    pa = cfg_load(conf, "plugin_poweradminurt.json")
     pa["botsupport"]["enabled"] = True
     (conf / "plugin_poweradminurt.json").write_text(dumps_pretty(pa), encoding="utf-8")
     return conf / "b3.json"
@@ -325,7 +331,7 @@ def test_full_scenario(run):
         f.say(0, "!advrem 1")
         f.say(0, "!advsave")
         await h.settle()
-        saved = load_json(Path(bot.config_path).parent / "plugin_adv.json")["ads"]
+        saved = load_json(Path(bot.config_path).parent / "plugin_adv.json")["ads"]   # !advsave writes your conf/ file
         assert saved[0] == "@feed 1" and saved[-1] == "^3Visit our website"
         assert h.said(m, "5 ads saved")
         m = h.mark()
@@ -575,7 +581,7 @@ def test_master_server(tmp_path):
                 if entry["name"] == "publist":
                     entry["enabled"] = True
             cfgp.write_text(dumps_pretty(b3), encoding="utf-8")
-            pl = load_json(cfgp.parent / "plugin_publist.json")
+            pl = cfg_load(cfgp.parent, "plugin_publist.json")
             pl["settings"]["url"] = base + "/api/heartbeat.php"
             (cfgp.parent / "plugin_publist.json").write_text(dumps_pretty(pl), encoding="utf-8")
             bot = Bot(cfgp)
@@ -634,3 +640,84 @@ def test_parser_registry_and_plugin_gating(tmp_path, monkeypatch):
     assert "poweradminurt" not in bot.plugins
     assert {"admin", "censor", "xlrstats", "adv", "welcome"} <= set(bot.plugins)
     bot.storage.close()
+
+
+def test_deathmsg(run):
+    async def scenario(h: Harness):
+        f, bot = h.fake, h.bot
+        dm = bot.plugins["deathmsg"]
+        dm.cooldown = 0
+        f.connect(1, "Bob", "B" * 32, team="RED")
+        f.connect(2, "Charlie", "C" * 32, team="BLUE")
+        await h.settle(1.0)
+        # drowning (world kill -> suicide event)
+        m = h.mark()
+        f.log("Kill: 1022 1 1: <world> killed Bob by MOD_WATER")
+        await h.settle()
+        assert any(c.startswith("say ") and "Bob" in c and "^4" in c for c in h.sent(m))
+        # goomba stomp by another player
+        m = h.mark()
+        f.log("Kill: 2 1 48: Charlie killed Bob by UT_MOD_GOOMBA")
+        await h.settle()
+        assert any(c.startswith("say ") and "Charlie" in c and "Bob" in c for c in h.sent(m))
+        # telefrag: no kill in the stats, but a message
+        m = h.mark()
+        f.log("Kill: 2 1 5: Charlie killed Bob by MOD_TELEFRAG")
+        await h.settle()
+        assert any(c.startswith("say ") and "Charlie" in c and "Bob" in c for c in h.sent(m))
+        # a normal kill stays quiet
+        m = h.mark()
+        f.log("Kill: 2 1 19: Charlie killed Bob by UT_MOD_LR300")
+        await h.settle()
+        assert not any(c.startswith("say ") for c in h.sent(m))
+        # cooldown
+        dm.cooldown = 60
+        dm._last = 0.0
+        m = h.mark()
+        f.log("Kill: 1022 1 6: <world> killed Bob by MOD_FALLING",
+              "Kill: 1022 2 6: <world> killed Charlie by MOD_FALLING")
+        await h.settle()
+        assert len([c for c in h.sent(m) if c.startswith("say ")]) == 1
+
+    run(scenario)
+
+
+def test_local_config_layer(tmp_path):
+    from b3.config import Config, deep_merge
+
+    assert deep_merge({"a": {"x": 1, "y": 2}, "l": [1, 2]}, {"a": {"y": 3}, "l": [9]}) == {"a": {"x": 1, "y": 3}, "l": [9]}
+    base_plugins = [{"name": "admin", "config": "a.json"}, {"name": "publist", "config": "p.json"}]
+    merged = deep_merge(base_plugins, [{"name": "publist", "enabled": False}, {"name": "mine"}])
+    assert merged == [{"name": "admin", "config": "a.json"},
+                      {"name": "publist", "config": "p.json", "enabled": False}, {"name": "mine"}]
+
+    (tmp_path / "examples").mkdir()
+    default = tmp_path / "examples" / "plugin_x.json"
+    local = tmp_path / "plugin_x.json"
+    default.write_text('{"settings": {"rate": "2m", "Flag": true}, "ads": ["a", "b"]}')
+    local.write_text('{"settings": {"flag": false}, "extra": 1}')
+    c = Config(default, local_path=local)
+    assert c.getduration("settings", "rate") == 2 and c.getbool("settings", "flag") is False
+    assert c.get("extra", "x") is None and c.raw_section("extra") == 1
+    c.data["ads"] = ["c"]
+    c.save_keys(["ads"])
+    assert load_json(local) == {"settings": {"flag": False}, "extra": 1, "ads": ["c"]}
+    assert load_json(default)["ads"] == ["a", "b"]          # shipped default untouched
+    # a plugin config may exist only in conf/ (no example)
+    only = tmp_path / "plugin_only.json"
+    only.write_text('{"settings": {"a": 1}}')
+    assert Config(tmp_path / "examples" / "plugin_only.json", local_path=only).getint("settings", "a") == 1
+    with pytest.raises(FileNotFoundError):
+        Config(tmp_path / "examples" / "nope.json", local_path=tmp_path / "nope.json")
+
+
+def test_first_start(tmp_path, capsys):
+    from b3.__main__ import main
+
+    shutil.copytree(ROOT / "conf" / "examples", tmp_path / "conf" / "examples")
+    cfg = tmp_path / "conf" / "b3.json"
+    assert main(["-c", str(cfg)]) == 1                       # creates a starter file and stops
+    assert load_json(cfg)["server"]["rcon_password"] == "CHANGEME"
+    assert "Created" in capsys.readouterr().out
+    assert main(["-c", str(cfg)]) == 1                       # refuses to run with CHANGEME
+    assert "rcon_password" in capsys.readouterr().err

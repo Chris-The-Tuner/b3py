@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import __version__
 from .bot import Bot
-from .config import Config
+from .config import Config, dumps_pretty
 
 
 def setup_logging(config: Config, base: Path, verbose: bool):
@@ -33,6 +33,23 @@ def setup_logging(config: Config, base: Path, verbose: bool):
         root.addHandler(fh)
 
 
+def first_start(cfg_path: Path) -> int:
+    """No conf/b3.json yet: create a minimal one with the settings everyone has to change."""
+    defaults = Config(Bot.defaults_path(cfg_path))
+    starter = {
+        "server": {
+            "public_ip": defaults.getstr("server", "public_ip", "127.0.0.1"),
+            "port": defaults.getint("server", "port", 27960),
+            "rcon_password": "CHANGEME",
+            "game_log": defaults.getstr("server", "game_log", "games.log"),
+        }
+    }
+    cfg_path.write_text(dumps_pretty(starter) + "\n", encoding="utf-8")
+    print(f"Created {cfg_path} - set your server address, rcon_password and game_log there, then start again.")
+    print(f"All other settings and their defaults: {Bot.defaults_path(cfg_path).parent}/ (see CONFIG.md)")
+    return 1
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="b3", description="b3py - Big Brother Bot for Urban Terror 4.3 (Python 3)")
     ap.add_argument("-c", "--config", default="conf/b3.json", help="path to b3.json")
@@ -42,10 +59,15 @@ def main(argv=None) -> int:
 
     cfg_path = Path(args.config).resolve()
     try:
-        cfg = Config(cfg_path)
+        if not cfg_path.exists() and Bot.defaults_path(cfg_path).exists():
+            return first_start(cfg_path)
+        cfg = Config(Bot.defaults_path(cfg_path), local_path=cfg_path)
     except (FileNotFoundError, ValueError) as e:
         print(e, file=sys.stderr)
         return 2
+    if cfg.getstr("server", "rcon_password", "") in ("", "CHANGEME"):
+        print(f"Please set server.rcon_password in {cfg_path} first.", file=sys.stderr)
+        return 1
     setup_logging(cfg, cfg_path.parent, args.verbose)
     try:
         bot = Bot(cfg_path)

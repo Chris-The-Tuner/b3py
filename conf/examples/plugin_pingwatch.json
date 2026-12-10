@@ -1,0 +1,4 @@
+{
+  "commands": {"ci": "mod", "ping": "user"},
+  "settings": {"interval": 30, "max_ping": 250, "max_strikes": 3, "ignore_level": "mod", "kick_ci": true}
+}

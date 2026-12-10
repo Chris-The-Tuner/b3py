@@ -28,6 +28,7 @@ Active b3py bots: **https://b3master.pro-gameservers.net**
 | xlrstats | Persistent statistics with ELO skill (same formula as the original), weapon and map stats |
 | autodoc | Command reference as an HTML page (search, group filter, dark/light), HTML table, JSON or XML – written to a file or uploaded via FTP |
 | publist | Reports the bot to the master list `b3master.pro-gameservers.net` (address, server name, version, parser) |
+| deathmsg | Funny chat messages for unusual deaths (drowning, falling, goomba stomps, boot kills, telefrags, admin slaps, ...) |
 | adv | Info/advertisement messages at a fixed interval, with `@nextmap`, `@admins`, `@topstats`, RSS feed (`@feed`) and rules |
 
 ## Installation
@@ -36,9 +37,12 @@ Requirements: Python 3.10 or newer, nothing else.
 
 ```bash
 git clone https://github.com/Chris-The-Tuner/b3py.git && cd b3py
+./run.sh                          # first start: creates conf/b3.json and stops
 nano conf/b3.json                 # set IP, port, rcon_password, game_log
 ./run.sh                          # or: python3 -m b3 -c conf/b3.json
 ```
+
+`conf/examples/` holds the shipped defaults – don't edit them, put your settings into `conf/` instead (see below).
 
 On the Urban Terror server (server.cfg):
 
@@ -53,6 +57,25 @@ set rconpassword "..."
 (or see the file via a network share).
 
 To run it as a service, adjust `b3py.service` and copy it to `/etc/systemd/system/`.
+
+## Updating
+
+```bash
+./update.sh --check  # is there a new version?
+./update.sh          # download and install it
+```
+
+`update.sh` shows what changed (including new default settings) and refuses to run if you edited files that belong
+to b3py. Then restart the bot. An update never touches your own files, they are ignored by git:
+
+| Path | Content |
+|---|---|
+| `conf/*.json` | your settings (merged over the defaults in `conf/examples/`) |
+| `data/` | database |
+| `logs/` | log files |
+| `extplugins/` | your own plugins (except the shipped `example.py`) |
+
+New default settings from an update apply automatically, unless you have overridden them in `conf/`.
 
 ## First steps
 
@@ -84,10 +107,11 @@ Which group may use which command is set under `"commands"` in each plugin file,
 
 Everything lives in `conf/` as JSON. **Every setting is explained in [CONFIG.md](CONFIG.md).**
 
-* Tip: keep your real config as `conf/b3.local.json` and start with `./run.sh -c conf/b3.local.json`.
-  The `.gitignore` keeps it out of the repository.
-* `conf/b3.json`: server, database, logging and the plugin list (`"plugins"`, order = load order, `admin` first; disable with `"enabled": false`)
-* `conf/plugin_*.json`: one file per plugin
+* **`conf/examples/`** holds the shipped defaults, **`conf/`** your settings. A file in `conf/` is merged over the
+  example with the same name and only needs the keys you change, e.g. `conf/plugin_deathmsg.json` with
+  `{"settings": {"chance": 50}}`. Details: [conf/README.md](conf/README.md).
+* `b3.json`: server, database, logging and the plugin list (`"plugins"`, order = load order, `admin` first; disable with `"enabled": false`)
+* `plugin_*.json`: one file per plugin
 * Durations: `"30s"`, `"15m"`, `"3h"`, `"14d"`, `"2w"` (a plain number = minutes)
 * Rules are a list under `"rules"` in `plugin_admin.json`; warn reasons live under `"warn_reasons"`, e.g. `!warn player tk` or `!kick player rule1`
 * `//` comments and a trailing comma are tolerated. On a typo the log names the file, line and column.
@@ -160,7 +184,8 @@ otherwise it is skipped.
 b3/              core (bot, RCON, log, database, events, config, autodoc)
 b3/games/        game parsers (base interface, Quake 3 base, Urban Terror 4.3)
 b3/plugins/      bundled plugins
-conf/            configuration (b3.json + plugin_*.json), see CONFIG.md
+conf/            your settings (not in git), see conf/README.md
+conf/examples/   shipped defaults (b3.json + plugin_*.json), see CONFIG.md
 extplugins/      your own plugins (example: example.py)
 tests/           tests with a simulated UrT server
 ```

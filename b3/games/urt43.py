@@ -352,7 +352,11 @@ class UrT43(Quake3Game):
             "text": m["text"],
         }
         if attacker is None:
-            return  # kill by an admin punishment, does not count
+            # telefrag or admin punishment: not counted as a kill, but announced as a world death
+            other = self._client(m["acid"]) if m["acid"] != WORLD else None
+            self._q(E.CLIENT_DEATH_WORLD, client=victim, target=other if other is not victim else None,
+                    data=info)
+            return
         if attacker.cid == victim.cid:
             if weapon == MOD_CHANGE_TEAM:
                 return

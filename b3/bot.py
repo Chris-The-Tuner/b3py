@@ -46,7 +46,7 @@ def _fmt(template: str, **values) -> str:
 class Bot:
     def __init__(self, config_path: str | Path):
         self.config_path = Path(config_path).resolve()
-        self.config = Config(self.config_path)
+        self.config = Config(self.defaults_path(self.config_path), local_path=self.config_path)
         self.base_dir = self.config_path.parent
         self.started = time.time()
         self.events = EventBus()
@@ -74,6 +74,11 @@ class Bot:
         self.messages.update(self.config.section("messages"))
 
     # ------------------------------------------------------------ helpers
+    @staticmethod
+    def defaults_path(user_file: Path) -> Path:
+        """conf/b3.json (your settings) -> conf/examples/b3.json (shipped defaults)"""
+        return user_file.parent / "examples" / user_file.name
+
     def path(self, p: str) -> Path:
         """Relative paths are relative to b3.json."""
         pp = Path(p).expanduser()
@@ -107,9 +112,11 @@ class Bot:
         for name, conf_file in self._plugin_list():
             conf = None
             if conf_file and conf_file.strip():
-                cp = self.path(conf_file.strip())
+                rel = conf_file.strip()
+                cp = self.path(rel)   # your file in conf/, merged over conf/examples/<same name>
+                defaults = None if Path(rel).expanduser().is_absolute() else self.base_dir / "examples" / rel
                 try:
-                    conf = Config(cp)
+                    conf = Config(defaults, local_path=cp)
                 except FileNotFoundError:
                     log.error("Plugin %s: config %s missing - plugin not loaded", name, cp)
                     continue

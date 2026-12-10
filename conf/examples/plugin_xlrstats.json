@@ -1,0 +1,40 @@
+{
+  "commands": {
+    "xlrstats": "user",
+    "xlrtopstats": {"level": "reg", "aliases": ["xlrtop"]},
+    "xlrhide": "fulladmin",
+    "xlrid": "guest",
+    "xlrstatus": "user",
+    "xlrinit": "superadmin"
+  },
+  "settings": {
+    "minplayers": 3,
+    "minlevel": "guest",
+    "defaultskill": 1000,
+    "Kfactor_high": 16,
+    "Kfactor_low": 4,
+    "Kswitch_confrontations": 50,
+    "steepness": 600,
+    "kill_bonus": 1.5,
+    "assist_bonus": 0.5,
+    "suicide_penalty_percent": 0.05,
+    "tk_penalty_percent": 0.1,
+    "provisional_ranking": true,
+    "exclude_bots": true,
+    "announce": false,
+    "silent": false
+  },
+  "messages": {
+    "cmd_xlrstats": "^3XLR Stats: ^7$name ^7: K ^2$kills ^7D ^3$deaths ^7TK ^1$teamkills ^7Ratio ^5$ratio ^7Skill ^3$skill",
+    "cmd_xlrtopstats": "^3# $number: ^7$name ^7: Skill ^3$skill ^7Ratio ^5$ratio ^7Kills: ^2$kills"
+  },
+  "weapons": {
+    "UT_MOD_KNIFE": 1.2,
+    "UT_MOD_KNIFE_THROWN": 1.2,
+    "UT_MOD_KICKED": 1.3,
+    "UT_MOD_GOOMBA": 1.3,
+    "UT_MOD_HEGRENADE": 0.8,
+    "UT_MOD_HK69": 0.8,
+    "UT_MOD_NEGEV": 0.9
+  }
+}

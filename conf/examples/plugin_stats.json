@@ -1,0 +1,8 @@
+{
+  "commands": {
+    "mapstats": {"level": "user", "aliases": ["mystats"]},
+    "testscore": "user",
+    "topstats": {"level": "reg", "aliases": ["tops"]}
+  },
+  "settings": {"startPoints": 100, "resetscore": true, "show_awards": true}
+}

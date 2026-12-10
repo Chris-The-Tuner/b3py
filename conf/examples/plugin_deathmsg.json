@@ -1,0 +1,31 @@
+{
+  "commands": {"deathmsg": "admin"},
+  "settings": {"enabled": true, "chance": 100, "cooldown": 5, "output": "say"},
+  "messages": {
+    "MOD_WATER": [
+      "$victim ^4forgot that humans can't breathe underwater",
+      "$victim ^4went for a swim and never came back",
+      "$victim ^4is now sleeping with the fishes"
+    ],
+    "MOD_LAVA": ["$victim ^1took a hot bath. A very hot bath.", "$victim ^1found out that lava is not orange jelly"],
+    "MOD_FALLING": [
+      "$victim ^3tested gravity. Gravity won.",
+      "$victim ^3forgot to bring a parachute",
+      "$victim ^3thought they could fly"
+    ],
+    "MOD_TRIGGER_HURT": ["$victim ^3was in the wrong place at the wrong time", "$victim ^3touched something they shouldn't have"],
+    "MOD_SUICIDE": ["$victim ^7couldn't take it anymore", "$victim ^7pressed the wrong button"],
+    "UT_MOD_SPLODED": ["$victim ^1hugged their own grenade", "$victim ^1forgot to throw the grenade"],
+    "UT_MOD_BOMBED": ["$victim ^1wanted to see the bomb from up close"],
+    "MOD_TELEFRAG": ["$killer ^5teleported straight into $victim", "$victim ^5got telefragged by $killer. Ouch."],
+    "UT_MOD_KICKED": [
+      "$killer ^2kicked $victim ^2to death. Humiliation!",
+      "$victim ^2was booted into the afterlife by $killer"
+    ],
+    "UT_MOD_GOOMBA": ["$killer ^2jumped on $victim^2's head. Mario would be proud!", "$victim ^2got goomba-stomped by $killer"],
+    "UT_MOD_HK69_HIT": ["$killer ^3hit $victim ^3with a grenade. Directly. In the face."],
+    "UT_MOD_SLAPPED": ["$victim ^6was slapped to death by the admins"],
+    "UT_MOD_NUKED": ["$victim ^1was nuked from orbit. It's the only way to be sure."],
+    "UT_MOD_SMITED": ["$victim ^6was struck down by the wrath of the admins"]
+  }
+}
