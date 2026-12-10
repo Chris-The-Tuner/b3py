@@ -7,8 +7,14 @@ autodoc/
 *.db-shm
 *.sqlite
 
-# local config with passwords (template: conf/b3.json)
-conf/*.local.json
+# your own settings in conf/ (the shipped defaults live in conf/examples/)
+conf/*
+!conf/examples/
+!conf/README.md
+
+# your own plugins (example.py stays in the repository)
+extplugins/*
+!extplugins/example.py
 
 # Python
 __pycache__/
