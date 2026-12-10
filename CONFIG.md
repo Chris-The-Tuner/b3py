@@ -171,6 +171,38 @@ UrT bot names are e.g. boa, cheetah, chicken, cobra, cockroach, cougar, goose, m
 `suicide_penalty_percent`, `tk_penalty_percent`, `provisional_ranking`, `exclude_bots`, `announce`, `silent`.
 `weapons`: skill multiplier per weapon (`"UT_MOD_KNIFE": 1.2`). `messages`: `cmd_xlrstats`, `cmd_xlrtopstats`.
 
+## plugin_xlrsync.json
+
+Pushes the XLRstats data to the public stats website **[b3pystats](https://github.com/Chris-The-Tuner/b3pystats)**
+(separate project). The bot only sends, nothing connects to it – no port is opened. The website keeps its own copy and
+serves every page from it, so visitors never cause load on the bot. Disabled by default: set `"enabled": true` for
+`xlrsync` in `b3.json` and fill in `conf/plugin_xlrsync.json`.
+
+| Key | Meaning |
+|---|---|
+| `settings.url` | Full URL of `push.php` of your b3pystats installation, e.g. `https://stats.example.com/push.php` |
+| `settings.server_id` | Id of this bot in the `servers` list of b3pystats' `config.php` (letters, digits, `-`, `_`) |
+| `settings.key` | Shared secret, same value as `key` in b3pystats' `config.php`. Generate with `openssl rand -hex 32` |
+| `settings.interval` | How often changes are pushed (minimum 15 s, default `1m`). Every push also sends map and players online |
+| `settings.batch_size` / `max_batches_per_run` | Rows per request / requests per run (a full sync is spread over several runs) |
+| `settings.gzip` | Compress larger requests (the website needs PHP's zlib, standard everywhere) |
+| `settings.timeout` / `verify_tls` | HTTP timeout in seconds / check the website's certificate |
+| `settings.max_queue` | If the website is unreachable for a long time and more rows than this are waiting, the plugin switches to a full resend |
+| `settings.show_online_players` | Send the names of the players currently online (shown on the website) |
+| `settings.extra_stats` | Collect opponents (who killed whom), kills/deaths per body part and actions (flag captures, bomb plants, ...) |
+
+How it works: SQLite triggers write the key of each changed XLRstats row into the table `xlrsync_queue` (only while the
+plugin is running). Each push sends the current content of those rows, deleted rows as deletions. On the first start
+the plugin queues everything; the website can also ask for a full resend (e.g. after its database was deleted).
+IPs and GUIDs are never sent.
+
+Every request is signed with HMAC-SHA256, the key never travels over the network. Signed string, joined with `\n`:
+`b3pystats`, server id, timestamp, nonce, `sha256(body)` as hex; headers `X-B3-Server`, `X-B3-Time`, `X-B3-Nonce`,
+`X-B3-Signature`, `X-B3-Gzip`.
+
+`!xlrsync` shows the result of the last push and the queue size, `!xlrsync now` pushes immediately,
+`!xlrsync full` resends everything.
+
 ## plugin_webapi.json
 
 JSON API for the web admin **[b3pyweb](https://github.com/Chris-The-Tuner/b3pyweb)** (Echelon-like front end, separate project). Disabled by default:

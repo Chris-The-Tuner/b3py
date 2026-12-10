@@ -39,6 +39,7 @@
     {"name": "deathmsg", "config": "plugin_deathmsg.json"},
     {"name": "publist", "config": "plugin_publist.json"},
     {"name": "webapi", "config": "plugin_webapi.json", "enabled": false},
+    {"name": "xlrsync", "config": "plugin_xlrsync.json", "enabled": false},
     {"name": "example", "enabled": false}
   ],
   "autodoc": {

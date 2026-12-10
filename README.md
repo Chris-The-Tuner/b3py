@@ -30,6 +30,7 @@ Active b3py bots: **https://b3master.pro-gameservers.net**
 | publist | Reports the bot to the master list `b3master.pro-gameservers.net` (address, server name, version, parser) |
 | deathmsg | Funny chat messages for unusual deaths (drowning, falling, goomba stomps, boot kills, telefrags, admin slaps, ...) |
 | webapi | Signed JSON API (HMAC, IP allow list, optional TLS) for the web admin **[b3pyweb](https://github.com/Chris-The-Tuner/b3pyweb)**, plus chat log. Off by default |
+| xlrsync | Pushes XLRstats (plus opponents, hit zones, flag/bomb actions) to the public stats website **[b3pystats](https://github.com/Chris-The-Tuner/b3pystats)**. Push only, no open port. Off by default |
 | adv | Info/advertisement messages at a fixed interval, with `@nextmap`, `@admins`, `@topstats`, RSS feed (`@feed`) and rules |
 
 ## Installation
@@ -149,6 +150,14 @@ player search and profiles, warn/kick/ban, penalties, admins, chat log, audit lo
 It runs on any PHP web space and manages several bots. On the bot side enable the `webapi` plugin
 (off by default, see [CONFIG.md](CONFIG.md#plugin_webapijson)); the installation of the web part is described in the
 b3pyweb README.
+
+## Public stats website (b3pystats)
+
+[b3pystats](https://github.com/Chris-The-Tuner/b3pystats) shows the XLRstats of one or more bots on a public web page,
+like the old XLRstats web front end: ranking, player profiles with skill history, weapons, maps, hit zones,
+favourite victims and nemesis, awards and the players online now. The bot pushes its changes with the `xlrsync`
+plugin (off by default, see [CONFIG.md](CONFIG.md#plugin_xlrsyncjson)) – nothing connects to the bot and no port is
+opened. The website keeps its own copy, so visitors never cause load on the bot.
 
 ## Custom plugins
 

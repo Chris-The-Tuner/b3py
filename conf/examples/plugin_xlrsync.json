@@ -1,0 +1,19 @@
+{
+  "commands": {
+    "xlrsync": "senioradmin"
+  },
+  "settings": {
+    "url": "",
+    "server_id": "main",
+    "key": "",
+    "interval": "1m",
+    "batch_size": 500,
+    "max_batches_per_run": 20,
+    "gzip": true,
+    "timeout": 20,
+    "verify_tls": true,
+    "max_queue": 300000,
+    "show_online_players": true,
+    "extra_stats": true
+  }
+}
