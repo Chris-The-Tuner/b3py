@@ -192,6 +192,22 @@ A player is checked after `consecutive_deaths` deaths in a row without any other
 Bots and spectators are never checked. After a map or round change everyone starts with a clean slate.
 `!afk <player>` (mod) asks a player right away – without an answer he is moved, however long he was inactive.
 
+## plugin_firstkill.json
+
+Port of the original firstkill plugin. Disabled by default: set `"enabled": true` for `firstkill` in `b3.json`.
+
+| Key | Meaning |
+|---|---|
+| `settings.firstkill` / `firsttk` / `firsths` / `firstnade` | Announce the first kill / team kill / kill by headshot / HE grenade kill. Switch in game with `!firstkill`, `!firsttk`, `!firsths`, `!firstnade` `on`/`off` (saved to `conf/plugin_firstkill.json`) |
+| `settings.nade_weapons` | Optional: weapons that count as grenade (id or name from the kill line). Default for Urban Terror `["25", "UT_MOD_HEGRENADE"]`, other games none |
+| `settings.output` | `bigtext` (default), `say` (chat) or `both`; games without bigtext (Smokin' Guns) use the chat |
+| `settings.reset_each_round` | `false` = once per map (default), `true` = every round, e.g. in Team Survivor |
+| `messages` | `first_kill`, `first_kill_by_headshot`, `first_teamkill`, `first_nade` with `$client` (killer) and `$target` (victim). An empty text switches that announcement off |
+
+A headshot is a kill whose last hit went to the head or helmet (Urban Terror: not by bleeding or HE grenade).
+The first grenade kill is announced on its own, also later in the map; if it is the first kill of the map, only the
+grenade message is shown.
+
 ## plugin_pingwatch.json
 
 `interval` (s), `max_ping`, `max_strikes`, `ignore_level`, `kick_ci`.

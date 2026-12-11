@@ -1,0 +1,19 @@
+{
+  // Firstkill: announces the first kill / team kill / kill by headshot of a map.
+  "commands": {"firstkill": "superadmin", "firsttk": "superadmin", "firsths": "superadmin", "firstnade": "superadmin"},
+  "settings": {
+    "firstkill": true,          // announce the first kill (!firstkill on|off)
+    "firsttk": true,            // announce the first team kill (!firsttk on|off)
+    "firsths": true,            // first kill by headshot gets its own message (!firsths on|off)
+    "firstnade": true,          // announce the first HE grenade kill (!firstnade on|off)
+    "output": "bigtext",        // bigtext, say (chat) or both - games without bigtext use the chat
+    "reset_each_round": false   // false = once per map, true = every round (e.g. Team Survivor)
+  },
+  "messages": {
+    // $client = killer, $target = victim. An empty text ("") switches that announcement off.
+    "first_kill": "^2First Kill^3: $client^3 killed $target",
+    "first_kill_by_headshot": "^2First Kill ^5by Headshot^3: $client^3 killed $target",
+    "first_teamkill": "^1First TeamKill^3: $client^3 teamkilled $target",
+    "first_nade": "^2First HE Grenade Kill^3: $client^3 blew up $target"
+  }
+}

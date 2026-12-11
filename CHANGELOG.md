@@ -5,6 +5,11 @@ All notable changes to b3py. Newest first. Update with `./update.sh`.
 > Note: after 1.5.0 the version number was accidentally set back to 1.3.x by an update package.
 > 1.3.1–1.3.7 and the first 1.4.0 (Smokin' Guns / World of Padman) came after 1.5.0; numbering continues with 1.6.0.
 
+## 1.9.0
+- New `firstkill` plugin (off by default): first kill, first team kill, first kill by headshot and first HE grenade
+  kill of a map, as bigtext, in the chat or both; each one can be switched off and has its own text in
+  `plugin_firstkill.json`; `!firstkill`, `!firsttk`, `!firsths`, `!firstnade`
+
 ## 1.8.0
 - New `geolocation` plugin (off by default): country of each player from the free DB-IP database, which the bot
   downloads itself (first start, then every 30 days); `!locate <player>`

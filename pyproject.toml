@@ -1,6 +1,6 @@
 [project]
 name = "b3py"
-version = "1.8.0"
+version = "1.9.0"
 description = "Big Brother Bot rewrite for Urban Terror 4.3 (Python 3, asyncio, SQLite)"
 requires-python = ">=3.10"
 license = {text = "GPL-2.0-only"}
