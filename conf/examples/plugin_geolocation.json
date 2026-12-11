@@ -1,0 +1,14 @@
+{
+  // Geolocation: country of each player (free DB-IP database, downloaded automatically), !locate.
+  // Data: "IP Geolocation by DB-IP" (https://db-ip.com), licensed CC BY 4.0.
+  "commands": {"locate": "user"},
+  "settings": {
+    "database": "../data/geoip/dbip-country.dat",   // relative to b3.json
+    "update_interval": "30d",                       // download a new database after this time
+    "url": "https://download.db-ip.com/free/dbip-country-lite-{year}-{month}.csv.gz"
+  },
+  "messages": {
+    "locate": "^7$name^7 is connecting from ^3$country",
+    "unknown": "^7Country of $name^7 is unknown"
+  }
+}

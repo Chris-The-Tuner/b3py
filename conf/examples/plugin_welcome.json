@@ -7,6 +7,7 @@
     "announce_first": true,
     "announce_user": true,
     "show_greeting": true,
+    "announce_country": true,     // with the geolocation plugin: use the *_geo messages below
     "newb_connections": 15,
     "delay": 30,
     "min_gap": "1h"
@@ -17,6 +18,8 @@
     "user": "^7[^2Authed^7] Welcome back $name ^7[^3@$id^7], last visit ^3$lastvisit^7, you're a ^2$group^7, played $connections times",
     "announce_first": "^7Everyone welcome $name^7, player number ^3#$id^7, to the server",
     "announce_user": "^7Everyone welcome back $name^7, player number ^3#$id^7, to the server, played $connections times",
+    "announce_first_geo": "^7Everyone welcome $name^7 from ^3$country^7, player number ^3#$id^7",
+    "announce_user_geo": "^7Everyone welcome back $name^7 from ^3$country^7, player number ^3#$id^7, played $connections times",
     "greeting": "^7$name^7 joined: $greeting"
   }
 }

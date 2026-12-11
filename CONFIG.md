@@ -150,8 +150,26 @@ UrT bot names are e.g. boa, cheetah, chicken, cobra, cockroach, cougar, goose, m
 
 ## plugin_welcome.json
 
-`settings`: `welcome_first`, `welcome_newb`, `welcome_user`, `announce_first`, `announce_user`, `show_greeting`, `newb_connections`, `delay` (s), `min_gap`.
-`messages`: `first`, `newb`, `user`, `announce_first`, `announce_user`, `greeting` with `$name $id $group $connections $lastvisit $greeting`.
+`settings`: `welcome_first`, `welcome_newb`, `welcome_user`, `announce_first`, `announce_user`, `show_greeting`, `newb_connections`, `delay` (s), `min_gap`,
+`announce_country` (with the geolocation plugin: use `announce_first_geo` / `announce_user_geo` when the country is known).
+`messages`: `first`, `newb`, `user`, `announce_first`, `announce_user`, `announce_first_geo`, `announce_user_geo`, `greeting`
+with `$name $id $group $connections $lastvisit $greeting $country $country_code`.
+
+## plugin_geolocation.json
+
+Country of each player and `!locate <player>`. Disabled by default: set `"enabled": true` for `geolocation` in `b3.json`.
+Uses the free **DB-IP IP to Country Lite** database ("IP Geolocation by [DB-IP](https://db-ip.com)", CC BY 4.0). It is
+not part of the repository: the plugin downloads it on the first start (a few MB, takes a few seconds) and again after
+`update_interval`, converts it into a small binary file and then needs no network for lookups.
+
+| Key | Meaning |
+|---|---|
+| `settings.database` | Where the converted database is stored (relative to `b3.json`), default `../data/geoip/dbip-country.dat` |
+| `settings.update_interval` | Download a new database after this time (DB-IP publishes one per month), default `30d` |
+| `settings.url` | Download URL with `{year}` and `{month}`; if this month's file is not out yet, last month's is used |
+| `messages` | `locate` (`$name`, `$country`, `$country_code`), `unknown` (`$name`) |
+
+Players get `country` / `country_code` (used by the welcome plugin). Private/LAN addresses and bots have no country.
 
 ## plugin_afk.json
 

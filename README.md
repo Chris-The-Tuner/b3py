@@ -24,7 +24,8 @@ Website: **https://b3py.de** · Active b3py bots: **https://master.b3py.de**
 | censor | Bad words in chat and offensive names (regex, leetspeak aware) |
 | spamcontrol | Chat flood detection with decaying points |
 | tk | Team kill/team damage points, `!forgive`, `!grudge`, warning or tempban |
-| welcome | Greets new and returning players, custom greetings (`!greeting`) |
+| welcome | Greets new and returning players, custom greetings (`!greeting`), with the player's country if geolocation is on |
+| geolocation | Country of each player (free DB-IP database, downloaded automatically), `!locate`. Off by default |
 | afk | Inactive players are asked "Are you AFK?" and moved to spectator (or kicked) without an answer, `!afk`. Off by default |
 | pingwatch | High ping / connection interrupted (999) → warning or kick, `!ci`, `!ping` |
 | spree | Killing/losing spree messages |
@@ -230,3 +231,5 @@ b3py is a rewrite of [Big Brother Bot](https://github.com/BigBrotherBot/big-brot
 Some data and texts come from the original: the damage table of the UrT parser, the XLRstats skill formula,
 warn reasons, rules and spree messages.
 b3py is licensed under the **GNU General Public License, version 2** (GPL-2.0) – see [LICENSE](LICENSE).
+The geolocation plugin downloads [IP Geolocation by DB-IP](https://db-ip.com) (IP to Country Lite, CC BY 4.0);
+the database is not part of this repository.
