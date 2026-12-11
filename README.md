@@ -1,3 +1,5 @@
+<p align="center"><img src=".github/logo.svg" width="96" height="96" alt="b3py logo"></p>
+
 # b3py – Big Brother Bot for Urban Terror 4.3 (Python 3)
 
 A lean rewrite of [Big Brother Bot (B3)](https://github.com/BigBrotherBot/big-brother-bot) for **Python 3.10+**.
