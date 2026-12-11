@@ -67,6 +67,10 @@ To run it as a service, adjust `b3py.service` and copy it to `/etc/systemd/syste
 ./update.sh          # download and install it
 ```
 
+`run.sh` checks for a new version on every start and shows a notice if there is one – the bot starts anyway, nothing
+is installed automatically. The check gives up after 10 seconds if GitHub is not reachable; turn it off with
+`B3PY_NO_UPDATE_CHECK=1 ./run.sh`.
+
 `update.sh` shows what changed (including new default settings) and refuses to run if you edited files that belong
 to b3py. Then restart the bot. An update never touches your own files, they are ignored by git:
 
