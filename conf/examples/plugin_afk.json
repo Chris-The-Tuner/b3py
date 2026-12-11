@@ -1,0 +1,20 @@
+{
+  // AFK: moves inactive players to spectator (or kicks them). See CONFIG.md.
+  "commands": {"afk": "mod"},
+  "settings": {
+    "action": "spec",                 // spec = move to spectator, kick = kick
+    "consecutive_deaths": 3,          // check a player after this many deaths in a row (0 = only "afk" in chat)
+    "inactivity_threshold": "50s",    // no activity for this long = suspected (minimum 30s)
+    "last_chance_delay": 20,          // seconds to answer (15-60)
+    "min_ingame_humans": 1,           // never leave fewer humans than this in the playing teams
+    "immunity_level": "superadmin"    // from this level up nobody is touched
+  },
+  "messages": {
+    "are_you_afk": "^7Are you AFK? Say something or you will be moved to spectator",
+    "suspicion_announcement": "^7$name^7 seems to be AFK - $action in ^3$delay^7s if no answer",
+    "not_afk": "^7OK, you are not AFK",
+    "moved": "^7$name^7 was moved to spectator (AFK)",
+    "moved_player": "^7You were moved to spectator because you were AFK",
+    "kick_reason": "AFK for too long on this server"
+  }
+}

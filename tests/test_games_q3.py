@@ -85,7 +85,7 @@ class FakeWop(FakeQ3):
         self.log(f"Say: {cid} {text}")
 
 
-def run_game(tmp_path, parser: str, fake_cls, scenario):
+def run_game(tmp_path, parser: str, fake_cls, scenario, prepare=None):
     collector = _Collect()
     logging.getLogger().addHandler(collector)
 
@@ -101,6 +101,8 @@ def run_game(tmp_path, parser: str, fake_cls, scenario):
         cfg = make_config(tmp_path, port, log)
         b3 = cfg_load(cfg.parent, "b3.json")
         b3["b3"]["parser"] = parser
+        if prepare:
+            prepare(b3)
         cfg.write_text(dumps_pretty(b3), encoding="utf-8")
         bot = Bot(cfg)
         events: list = []

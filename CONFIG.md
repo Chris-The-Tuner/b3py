@@ -153,6 +153,27 @@ UrT bot names are e.g. boa, cheetah, chicken, cobra, cockroach, cougar, goose, m
 `settings`: `welcome_first`, `welcome_newb`, `welcome_user`, `announce_first`, `announce_user`, `show_greeting`, `newb_connections`, `delay` (s), `min_gap`.
 `messages`: `first`, `newb`, `user`, `announce_first`, `announce_user`, `greeting` with `$name $id $group $connections $lastvisit $greeting`.
 
+## plugin_afk.json
+
+Port of the original afk plugin, which could only kick. Disabled by default: set `"enabled": true` for `afk` in `b3.json`.
+
+A player is checked after `consecutive_deaths` deaths in a row without any other activity, or when someone writes
+"afk" in the chat. If nothing came from him (chat, hits, kills, items, radio, votes, team change, ...) for
+`inactivity_threshold`, he is asked "Are you AFK?" and has `last_chance_delay` seconds to answer.
+
+| Key | Meaning |
+|---|---|
+| `settings.action` | `spec` = move to spectator (default), `kick` = kick |
+| `settings.consecutive_deaths` | Deaths in a row that trigger a check, `0` = only "afk" in chat |
+| `settings.inactivity_threshold` | No activity for this long = suspected (min. `30s`) |
+| `settings.last_chance_delay` | Seconds to answer (15–60) |
+| `settings.min_ingame_humans` | Never leaves fewer humans than this in the playing teams |
+| `settings.immunity_level` | From this level up nobody is touched |
+| `messages` | `are_you_afk`, `suspicion_announcement` (`$name`, `$action`, `$delay`), `not_afk`, `moved` (`$name`), `moved_player`, `kick_reason` |
+
+Bots and spectators are never checked. After a map or round change everyone starts with a clean slate.
+`!afk <player>` (mod) asks a player right away – without an answer he is moved, however long he was inactive.
+
 ## plugin_pingwatch.json
 
 `interval` (s), `max_ping`, `max_strikes`, `ignore_level`, `kick_ci`.

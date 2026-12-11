@@ -134,6 +134,10 @@ class Quake3Game(Game):
         self._maps_cache = sorted(set(maps))
         return self._maps_cache
 
+    async def force_team(self, cid, team: str):
+        """Quake 3 'forceteam <slot> <red|blue|spectator|free>'."""
+        await self.write(f"forceteam {cid} {team}")
+
     async def change_map(self, mapname: str):
         await self.write(f"map {sanitize_rcon(mapname)}", want_reply=False)
 

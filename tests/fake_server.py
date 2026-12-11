@@ -119,6 +119,15 @@ class FakeUrT(asyncio.DatagramProtocol):
         if name == "set" and len(parts) >= 3:
             self.cvars[parts[1].lower()] = cmd.split(None, 2)[2].strip('"')
             return ""
+        if name == "forceteam" and len(parts) >= 3 and parts[1] in self.players:
+            team = {"s": "SPECTATOR", "spectator": "SPECTATOR", "red": "RED", "r": "RED", "blue": "BLUE",
+                    "b": "BLUE", "free": "FREE"}.get(parts[2].lower())
+            if team:
+                p = self.players[parts[1]]
+                p["team"] = team
+                t = {"RED": "1", "BLUE": "2", "SPECTATOR": "3", "FREE": "0"}[team]
+                self.log(f"ClientUserinfoChanged: {parts[1]} n\\{p['name']}\\t\\{t}\\r\\0")
+            return ""
         if name in ("addbot", "say", "tell", "bigtext", "kick", "slap", "nuke", "forceteam", "map", "cyclemap", "mute",
                     "smite", "veto", "restart", "reload", "shuffleteams", "swapteams"):
             if name == "kick" and parts[1] == "allbots":

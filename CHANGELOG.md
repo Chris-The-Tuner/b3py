@@ -5,6 +5,11 @@ All notable changes to b3py. Newest first. Update with `./update.sh`.
 > Note: after 1.5.0 the version number was accidentally set back to 1.3.x by an update package.
 > 1.3.1–1.3.7 and the first 1.4.0 (Smokin' Guns / World of Padman) came after 1.5.0; numbering continues with 1.6.0.
 
+## 1.7.0 – 2026-12-11
+- New `afk` plugin (off by default): inactive players are asked "Are you AFK?" and moved to spectator
+  (`"action": "spec"`) or kicked (`"action": "kick"`), `!afk <player>` for admins
+- Smokin' Guns and World of Padman can move players to another team (`forceteam`)
+
 ## 1.6.0 – 2026-12-11
 - Smokin' Guns 1.1 (`"parser": "smg11"`) and World of Padman 1.5 (`"parser": "wop15"`), ports of the original
   B3 parsers (released as 1.4.0 by mistake)

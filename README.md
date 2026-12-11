@@ -25,6 +25,7 @@ Website: **https://b3py.de** · Active b3py bots: **https://master.b3py.de**
 | spamcontrol | Chat flood detection with decaying points |
 | tk | Team kill/team damage points, `!forgive`, `!grudge`, warning or tempban |
 | welcome | Greets new and returning players, custom greetings (`!greeting`) |
+| afk | Inactive players are asked "Are you AFK?" and moved to spectator (or kicked) without an answer, `!afk`. Off by default |
 | pingwatch | High ping / connection interrupted (999) → warning or kick, `!ci`, `!ping` |
 | spree | Killing/losing spree messages |
 | stats | Per-map statistics, awards at the end of a map |
