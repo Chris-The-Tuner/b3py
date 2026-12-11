@@ -68,6 +68,7 @@ class Bot:
             delay=self.config.getfloat("server", "rcon_delay", 0.3),
             timeout=self.config.getfloat("server", "rcon_timeout", 1.5),
         )
+        self.check_plugin_entries()
         self.game = load_parser(self.config.getstr("b3", "parser", "iourt43"))(self)
         self.autodoc = AutoDoc(self)
         self.messages = dict(DEFAULT_MESSAGES)
@@ -107,6 +108,29 @@ class Bot:
         return _fmt(self.messages.get(key, key), **values)
 
     # ------------------------------------------------------------ Plugins
+    def check_plugin_entries(self):
+        """Every plugin entry in b3.json must say "enabled": true or false.
+
+        Otherwise an entry in conf/b3.json would silently take over the value from
+        conf/examples/b3.json and nobody can tell whether a plugin runs. Raises ValueError."""
+        problems = []
+        files = [p for p in (self.config.path, self.config.local_path) if p is not None and p.exists()]
+        for f in files:
+            raw = Config._load_obj(f)
+            plugins = next((v for k, v in raw.items() if str(k).lower() == "plugins"), None)
+            if plugins is None:
+                continue
+            if not isinstance(plugins, list):
+                problems.append(f'{f}: "plugins" must be a list of {{"name": ..., "enabled": true/false}} entries')
+                continue
+            for entry in plugins:
+                if not isinstance(entry, dict) or not entry.get("name"):
+                    problems.append(f"{f}: invalid plugin entry {entry!r}")
+                elif not isinstance(entry.get("enabled"), bool):
+                    problems.append(f'{f}: plugin "{entry["name"]}" needs "enabled": true or "enabled": false')
+        if problems:
+            raise ValueError("Plugin list:\n  " + "\n  ".join(problems))
+
     def load_plugins(self):
         ext_dir = self.config.getstr("b3", "external_plugins", "")
         for name, conf_file in self._plugin_list():
@@ -155,11 +179,14 @@ class Bot:
                 continue
             self.plugins[plugin.name] = plugin
             log.info("Plugin loaded: %s", plugin.name)
+        log.info("Plugins on: %s", ", ".join(self.plugins) or "-")
+        log.info("Plugins off: %s", ", ".join(self._plugins_off) or "-")
 
     def _plugin_list(self) -> list[tuple[str, str]]:
         """"plugins": [{"name": "admin", "config": "plugin_admin.json"}, "spree", ...]"""
         raw = self.config.raw_section("plugins") or []
         out = []
+        self._plugins_off: list[str] = []
         if isinstance(raw, dict):  # {"admin": "plugin_admin.json"} is accepted too
             raw = [{"name": k, "config": v} for k, v in raw.items()]
         for entry in raw:
@@ -169,6 +196,7 @@ class Bot:
                 log.error("Invalid plugin entry: %r", entry)
                 continue
             if entry.get("enabled", True) is False:
+                self._plugins_off.append(str(entry["name"]).strip().lower())
                 continue
             out.append((str(entry["name"]).strip().lower(), str(entry.get("config") or "")))
         return out

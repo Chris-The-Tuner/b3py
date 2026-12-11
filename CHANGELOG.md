@@ -5,6 +5,15 @@ All notable changes to b3py. Newest first. Update with `./update.sh`.
 > Note: after 1.5.0 the version number was accidentally set back to 1.3.x by an update package.
 > 1.3.1–1.3.7 and the first 1.4.0 (Smokin' Guns / World of Padman) came after 1.5.0; numbering continues with 1.6.0.
 
+## 1.11.0
+- **Every plugin entry in `b3.json` needs `"enabled": true` or `"enabled": false`** – also in your `conf/b3.json`.
+  Without it the bot does not start and names the entry (before, a missing key silently took over the value from
+  the example file)
+- Shipped `conf/examples/b3.json`: only `admin` and `publist` are on, all other plugins are off and have to be
+  switched on in your `conf/b3.json`. **Check your plugin list after this update!**
+- Log shows which plugins are on and off at startup
+- First start: the new `conf/b3.json` contains all plugins with their on/off switch
+
 ## 1.10.0
 - New `headshotcounter` plugin (off by default): headshots per player and round, count after every headshot
   (top left, chat, bigtext or private), the best headshooter at the end of the round, `!hs`

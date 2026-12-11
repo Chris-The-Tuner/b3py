@@ -28,11 +28,14 @@ It only needs the keys you want to change; everything else comes from the exampl
 Rules for merging:
 
 * Objects are merged key by key.
-* The `"plugins"` list in `b3.json` is merged by `"name"` – add your own plugins or switch shipped ones off:
+* The `"plugins"` list in `b3.json` is merged by `"name"` – switch shipped plugins on/off or add your own.
+  Only `admin` and `publist` are on in the example. **Every entry needs `"enabled": true` or `false`**, also in
+  your file – otherwise the bot does not start and tells you which entry is missing it:
   ```json
   "plugins": [
+    {"name": "welcome", "enabled": true},
     {"name": "deathmsg", "enabled": false},
-    {"name": "myplugin", "config": "plugin_myplugin.json"}
+    {"name": "myplugin", "config": "plugin_myplugin.json", "enabled": true}
   ]
   ```
 * Other lists (`"rules"`, `"ads"`, ...) replace the example list completely.

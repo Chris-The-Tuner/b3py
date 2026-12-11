@@ -15,6 +15,9 @@ Website: **https://b3py.de** · Active b3py bots: **https://master.b3py.de**
 
 ## Features
 
+Out of the box only `admin` and `publist` are switched on – every other plugin is listed in `conf/examples/b3.json`
+with `"enabled": false` and you switch on what you want in your `conf/b3.json`.
+
 | Part | What it does |
 |---|---|
 | Core | RCON (UDP, rate-limited, multi-packet replies), `games.log` tail (survives rotation), event bus, player management, SQLite |
@@ -25,10 +28,10 @@ Website: **https://b3py.de** · Active b3py bots: **https://master.b3py.de**
 | spamcontrol | Chat flood detection with decaying points |
 | tk | Team kill/team damage points, `!forgive`, `!grudge`, warning or tempban |
 | welcome | Greets new and returning players, custom greetings (`!greeting`), with the player's country if geolocation is on |
-| geolocation | Country of each player (free DB-IP database, downloaded automatically), `!locate`. Off by default |
-| afk | Inactive players are asked "Are you AFK?" and moved to spectator (or kicked) without an answer, `!afk`. Off by default |
-| firstkill | Announces the first kill, first team kill, first kill by headshot and first HE grenade kill of a map – as bigtext, in the chat or both. Off by default |
-| headshotcounter | Counts headshots per player and round, shows the count after every headshot (top left) and names the best headshooter at the end of the round, `!hs`. Off by default |
+| geolocation | Country of each player (free DB-IP database, downloaded automatically), `!locate` |
+| afk | Inactive players are asked "Are you AFK?" and moved to spectator (or kicked) without an answer, `!afk` |
+| firstkill | Announces the first kill, first team kill, first kill by headshot and first HE grenade kill of a map – as bigtext, in the chat or both |
+| headshotcounter | Counts headshots per player and round, shows the count after every headshot (top left) and names the best headshooter at the end of the round, `!hs` |
 | pingwatch | High ping / connection interrupted (999) → warning or kick, `!ci`, `!ping` |
 | spree | Killing/losing spree messages |
 | stats | Per-map statistics, awards at the end of a map |
@@ -36,8 +39,8 @@ Website: **https://b3py.de** · Active b3py bots: **https://master.b3py.de**
 | autodoc | Command reference as an HTML page (search, group filter, dark/light), HTML table, JSON or XML – written to a file or uploaded via FTP/FTPS |
 | publist | Reports the bot to the master list `master.b3py.de` (address, server name, version, parser) |
 | deathmsg | Funny chat messages for unusual deaths (drowning, falling, goomba stomps, boot kills, telefrags, admin slaps, ...) |
-| webapi | Signed JSON API (HMAC, IP allow list, optional TLS) for the web admin **[b3pyweb](https://github.com/Chris-The-Tuner/b3pyweb)**, plus chat log. Off by default |
-| xlrsync | Pushes XLRstats (plus opponents, hit zones, flag/bomb actions) to the public stats website **[b3pystats](https://github.com/Chris-The-Tuner/b3pystats)**. Push only, no open port. Off by default |
+| webapi | Signed JSON API (HMAC, IP allow list, optional TLS) for the web admin **[b3pyweb](https://github.com/Chris-The-Tuner/b3pyweb)**, plus chat log |
+| xlrsync | Pushes XLRstats (plus opponents, hit zones, flag/bomb actions) to the public stats website **[b3pystats](https://github.com/Chris-The-Tuner/b3pystats)**. Push only, no open port |
 | adv | Info/advertisement messages at a fixed interval, with `@nextmap`, `@admins`, `@topstats`, RSS feed (`@feed`) and rules |
 
 ## Installation
@@ -123,7 +126,8 @@ Everything lives in `conf/` as JSON. **Every setting is explained in [CONFIG.md]
 * **`conf/examples/`** holds the shipped defaults, **`conf/`** your settings. A file in `conf/` is merged over the
   example with the same name and only needs the keys you change, e.g. `conf/plugin_deathmsg.json` with
   `{"settings": {"chance": 50}}`. Details: [conf/README.md](conf/README.md).
-* `b3.json`: server, database, logging and the plugin list (`"plugins"`, order = load order, `admin` first; disable with `"enabled": false`)
+* `b3.json`: server, database, logging and the plugin list (`"plugins"`, order = load order, `admin` first). Every
+  entry needs `"enabled": true` or `"enabled": false` – the bot does not start otherwise
 * `plugin_*.json`: one file per plugin
 * Durations: `"30s"`, `"15m"`, `"3h"`, `"14d"`, `"2w"` (a plain number = minutes)
 * Rules are a list under `"rules"` in `plugin_admin.json`; warn reasons live under `"warn_reasons"`, e.g. `!warn player tk` or `!kick player rule1`
@@ -166,7 +170,7 @@ Contributions for further games are welcome – ideally with sample log lines an
 [b3pyweb](https://github.com/Chris-The-Tuner/b3pyweb) is an Echelon-like web admin for b3py: live status and chat,
 player search and profiles, warn/kick/ban, penalties, admins, chat log, audit log and its own web users with roles.
 It runs on any PHP web space and manages several bots. On the bot side enable the `webapi` plugin
-(off by default, see [CONFIG.md](CONFIG.md#plugin_webapijson)); the installation of the web part is described in the
+(see [CONFIG.md](CONFIG.md#plugin_webapijson)); the installation of the web part is described in the
 b3pyweb README.
 
 ## Public stats website (b3pystats)
@@ -174,7 +178,7 @@ b3pyweb README.
 [b3pystats](https://github.com/Chris-The-Tuner/b3pystats) shows the XLRstats of one or more bots on a public web page,
 like the old XLRstats web front end: ranking, player profiles with skill history, weapons, maps, hit zones,
 favourite victims and nemesis, awards and the players online now. The bot pushes its changes with the `xlrsync`
-plugin (off by default, see [CONFIG.md](CONFIG.md#plugin_xlrsyncjson)) – nothing connects to the bot and no port is
+plugin (see [CONFIG.md](CONFIG.md#plugin_xlrsyncjson)) – nothing connects to the bot and no port is
 opened. The website keeps its own copy, so visitors never cause load on the bot.
 
 ## Custom plugins

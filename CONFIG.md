@@ -48,7 +48,7 @@ The tables below use the file names; the defaults for every key are in the file 
 | `server.line_length` | Characters per chat line; `0` = default of the game (Urban Terror 90, Smokin' Guns and World of Padman 65) |
 | `server.use_auth_as_guid` | Use the FrozenSand login instead of `cl_guid` as player id |
 | `server.read_log_from_start` | Testing only: read the log from the beginning |
-| `plugins` | List in load order: `{"name": "...", "config": "file.json", "enabled": true}`; `admin` must come first |
+| `plugins` | List in load order: `{"name": "...", "config": "file.json", "enabled": true}`; `admin` must come first. **Every entry needs `"enabled": true` or `false`**, otherwise the bot refuses to start and names the entry. Shipped: only `admin` and `publist` are on |
 | `autodoc.enabled` | Generate the command reference (on startup and after `!reconfig`) |
 | `autodoc.type` | `html` (page with search and filter), `htmltable` (just the `<table>` for embedding), `json`, `xml` |
 | `autodoc.maxlevel` | Commands above this level are not listed, e.g. `"admin"` for a public page |
@@ -157,7 +157,7 @@ with `$name $id $group $connections $lastvisit $greeting $country $country_code`
 
 ## plugin_geolocation.json
 
-Country of each player and `!locate <player>`. Disabled by default: set `"enabled": true` for `geolocation` in `b3.json`.
+Country of each player and `!locate <player>`. Switch it on with `"enabled": true` for `geolocation` in your `b3.json`.
 Uses the free **DB-IP IP to Country Lite** database ("IP Geolocation by [DB-IP](https://db-ip.com)", CC BY 4.0). It is
 not part of the repository: the plugin downloads it on the first start (a few MB, takes a few seconds) and again after
 `update_interval`, converts it into a small binary file and then needs no network for lookups.
@@ -173,7 +173,7 @@ Players get `country` / `country_code` (used by the welcome plugin). Private/LAN
 
 ## plugin_afk.json
 
-Port of the original afk plugin, which could only kick. Disabled by default: set `"enabled": true` for `afk` in `b3.json`.
+Port of the original afk plugin, which could only kick. Switch it on with `"enabled": true` for `afk` in your `b3.json`.
 
 A player is checked after `consecutive_deaths` deaths in a row without any other activity, or when someone writes
 "afk" in the chat. If nothing came from him (chat, hits, kills, items, radio, votes, team change, ...) for
@@ -194,7 +194,7 @@ Bots and spectators are never checked. After a map or round change everyone star
 
 ## plugin_firstkill.json
 
-Port of the original firstkill plugin. Disabled by default: set `"enabled": true` for `firstkill` in `b3.json`.
+Port of the original firstkill plugin. Switch it on with `"enabled": true` for `firstkill` in your `b3.json`.
 
 | Key | Meaning |
 |---|---|
@@ -210,8 +210,8 @@ grenade message is shown.
 
 ## plugin_headshotcounter.json
 
-Port of the headshot counter of the original poweradminurt plugin. Disabled by default: set `"enabled": true` for
-`headshotcounter` in `b3.json`. Counts hits on head and helmet (Urban Terror needs `g_loghits 1`; team hits and
+Port of the headshot counter of the original poweradminurt plugin. Switch it on with `"enabled": true` for
+`headshotcounter` in your `b3.json`. Counts hits on head and helmet (Urban Terror needs `g_loghits 1`; team hits and
 bots don't count).
 
 | Key | Meaning |
@@ -248,8 +248,8 @@ bots don't count).
 
 Pushes the XLRstats data to the public stats website **[b3pystats](https://github.com/Chris-The-Tuner/b3pystats)**
 (separate project). The bot only sends, nothing connects to it – no port is opened. The website keeps its own copy and
-serves every page from it, so visitors never cause load on the bot. Disabled by default: set `"enabled": true` for
-`xlrsync` in `b3.json` and fill in `conf/plugin_xlrsync.json`.
+serves every page from it, so visitors never cause load on the bot. Switch it on with `"enabled": true` for
+`xlrsync` in your `b3.json` and fill in `conf/plugin_xlrsync.json`.
 
 | Key | Meaning |
 |---|---|
@@ -278,8 +278,8 @@ Every request is signed with HMAC-SHA256, the key never travels over the network
 
 ## plugin_webapi.json
 
-JSON API for the web admin **[b3pyweb](https://github.com/Chris-The-Tuner/b3pyweb)** (Echelon-like front end, separate project). Disabled by default:
-set `"enabled": true` for `webapi` in `b3.json` and put a key into `conf/plugin_webapi.json`.
+JSON API for the web admin **[b3pyweb](https://github.com/Chris-The-Tuner/b3pyweb)** (Echelon-like front end, separate project). Switch it on with
+`"enabled": true` for `webapi` in your `b3.json` and put a key into `conf/plugin_webapi.json`.
 Without a key of at least 32 characters the plugin opens no port and logs a random key you can use.
 
 | Key | Meaning |

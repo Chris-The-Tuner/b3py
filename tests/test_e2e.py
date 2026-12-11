@@ -45,9 +45,11 @@ def make_config(tmp: Path, port: int, log: Path) -> Path:
     a["newsfeed"]["url"] = feed.as_uri()
     a["ads"] = ["^7Hello world", "@feed 1", "@nextmap", "/spam#rule2", "@regulars"]
     (conf / "plugin_adv.json").write_text(dumps_pretty(a), encoding="utf-8")
+    # the shipped b3.json only enables admin and publist - the tests use the classic set
+    classic = {"admin", "poweradminurt", "censor", "spamcontrol", "tk", "welcome", "pingwatch", "spree",
+               "stats", "xlrstats", "adv", "deathmsg"}
     for entry in b3["plugins"]:
-        if entry["name"] == "publist":
-            entry["enabled"] = False
+        entry["enabled"] = entry["name"] in classic
     (conf / "b3.json").write_text(dumps_pretty(b3), encoding="utf-8")
     pa = cfg_load(conf, "plugin_poweradminurt.json")
     pa["botsupport"]["enabled"] = True
@@ -745,3 +747,26 @@ def test_nextmap_from_mapcycle(run):
         assert await bot.game.get_next_map() == "q_1upxmas"
 
     run(scenario)
+
+
+def test_plugin_entries_need_enabled(tmp_path):
+    """Every plugin entry must say "enabled": true/false - otherwise the bot does not start."""
+    conf = tmp_path / "conf"
+    shutil.copytree(ROOT / "conf", conf)
+    (conf / "b3.json").write_text(dumps_pretty({
+        "server": {"rcon_password": "x", "game_log": str(tmp_path / "g.log")},
+        "b3": {"database": str(tmp_path / "b3.db"), "logfile": ""},
+        "plugins": [{"name": "afk", "config": "plugin_afk.json"}],
+    }), encoding="utf-8")
+    with pytest.raises(ValueError) as err:
+        Bot(conf / "b3.json")
+    assert 'plugin "afk" needs "enabled": true or "enabled": false' in str(err.value)
+    # with the key it starts, and every shipped entry has it
+    (conf / "b3.json").write_text(dumps_pretty({
+        "server": {"rcon_password": "x", "game_log": str(tmp_path / "g.log")},
+        "b3": {"database": str(tmp_path / "b3.db"), "logfile": ""},
+        "plugins": [{"name": "afk", "config": "plugin_afk.json", "enabled": True}],
+    }), encoding="utf-8")
+    Bot(conf / "b3.json")
+    shipped = cfg_load(conf / "examples", "b3.json")["plugins"]
+    assert shipped and all(isinstance(e.get("enabled"), bool) for e in shipped)

@@ -42,7 +42,10 @@ def first_start(cfg_path: Path) -> int:
             "port": defaults.getint("server", "port", 27960),
             "rcon_password": "CHANGEME",
             "game_log": defaults.getstr("server", "game_log", "games.log"),
-        }
+        },
+        # all shipped plugins with their switch, so you see at once what you can turn on
+        "plugins": [{"name": e["name"], "enabled": bool(e.get("enabled"))}
+                    for e in (defaults.raw_section("plugins") or []) if isinstance(e, dict) and e.get("name")],
     }
     cfg_path.write_text(dumps_pretty(starter) + "\n", encoding="utf-8")
     print(f"Created {cfg_path} - set your server address, rcon_password and game_log there, then start again.")
