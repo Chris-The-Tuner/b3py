@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import time
 
+import asyncio
+
 from b3.clients import Team
 from tests.fake_server import FakeUrT
 from tests.test_e2e import Harness
@@ -23,6 +25,17 @@ def _setup(bot, action="spec"):
     return p
 
 
+async def wait_for(h: Harness, cond, timeout: float = 5.0) -> bool:
+    """Wait until cond() is true (CI machines can be slow - no fixed sleeps for timers)."""
+    loop = asyncio.get_running_loop()
+    end = loop.time() + timeout
+    while loop.time() < end:
+        await h.settle(0.05)
+        if cond():
+            return True
+    return cond()
+
+
 def _idle(*clients):
     for c in clients:
         c.data["afk_last_activity"] = time.time() - 60
@@ -41,22 +54,22 @@ def test_afk_spec(tmp_path):
         _idle(bob)
         mark = h.mark()
         f.log(*["Kill: 0 1 19: Alice killed Bob by UT_MOD_LR300"] * 3)
-        await h.settle(0.3)
-        assert any(c.startswith("tell 1 ") and "AFK" in c for c in h.sent(mark))
+        assert await wait_for(h, lambda: any(c.startswith("tell 1 ") and "AFK" in c for c in h.sent(mark)))
         assert h.said(mark, "seems to be AFK")
-        await h.settle(0.8)
-        assert "forceteam 1 spectator" in h.sent(mark)
+        assert await wait_for(h, lambda: "forceteam 1 spectator" in h.sent(mark))
+        await h.settle()
         assert h.said(mark, "moved to spectator") and bob.team == Team.SPEC
 
-        # Carl answers in time -> nothing happens
+        # Carl answers in time -> nothing happens (long answer time, so a slow machine can't miss it)
+        p.last_chance = 3.0
         _idle(carl)
         mark = h.mark()
         f.say(0, "carl afk?")
-        await h.settle(0.2)
-        assert any(c.startswith("tell 2 ") and "AFK" in c for c in h.sent(mark))
+        assert await wait_for(h, lambda: any(c.startswith("tell 2 ") and "AFK" in c for c in h.sent(mark)))
         f.say(2, "no I'm here")
-        await h.settle(0.8)
-        assert "forceteam 2 spectator" not in h.sent(mark) and h.said(mark, "not AFK")
+        assert await wait_for(h, lambda: h.said(mark, "not AFK"))
+        assert not p._timers and "forceteam 2 spectator" not in h.sent(mark)
+        p.last_chance = 0.4
 
         # min_ingame_humans: Alice and Carl are left, with 1 required ... Carl alone would be left -> keep
         p.min_humans = 2
@@ -71,8 +84,7 @@ def test_afk_spec(tmp_path):
         alice.group_level = 100
         mark = h.mark()
         f.say(0, "!afk carl")
-        await h.settle(0.9)
-        assert "forceteam 2 spectator" in h.sent(mark)
+        assert await wait_for(h, lambda: "forceteam 2 spectator" in h.sent(mark))
 
         # map change forgets everything
         f.log("InitGame: \\mapname\\ut4_casa\\g_gametype\\7")
@@ -92,8 +104,7 @@ def test_afk_kick(tmp_path):
         _idle(bob)
         mark = h.mark()
         f.log(*["Kill: 0 1 19: Alice killed Bob by UT_MOD_LR300"] * 3)
-        await h.settle(1.0)
-        assert any(c.startswith("kick 1 ") for c in h.sent(mark))
+        assert await wait_for(h, lambda: any(c.startswith("kick 1 ") for c in h.sent(mark)))
         assert "forceteam 1 spectator" not in h.sent(mark)
 
     run_game(tmp_path, "iourt43", FakeUrT, scenario, prepare=_enable("kick"))

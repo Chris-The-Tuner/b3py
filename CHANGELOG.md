@@ -5,6 +5,9 @@ All notable changes to b3py. Newest first. Update with `./update.sh`.
 > Note: after 1.5.0 the version number was accidentally set back to 1.3.x by an update package.
 > 1.3.1–1.3.7 and the first 1.4.0 (Smokin' Guns / World of Padman) came after 1.5.0; numbering continues with 1.6.0.
 
+## 1.11.1
+- Tests: the AFK test waits for the timers instead of fixed pauses (failed on the slower GitHub machines)
+
 ## 1.11.0
 - **Every plugin entry in `b3.json` needs `"enabled": true` or `"enabled": false`** – also in your `conf/b3.json`.
   Without it the bot does not start and names the entry (before, a missing key silently took over the value from
