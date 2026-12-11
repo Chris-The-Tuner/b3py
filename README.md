@@ -26,7 +26,7 @@ Active b3py bots: **https://b3master.pro-gameservers.net**
 | spree | Killing/losing spree messages |
 | stats | Per-map statistics, awards at the end of a map |
 | xlrstats | Persistent statistics with ELO skill (same formula as the original), weapon and map stats |
-| autodoc | Command reference as an HTML page (search, group filter, dark/light), HTML table, JSON or XML – written to a file or uploaded via FTP |
+| autodoc | Command reference as an HTML page (search, group filter, dark/light), HTML table, JSON or XML – written to a file or uploaded via FTP/FTPS |
 | publist | Reports the bot to the master list `b3master.pro-gameservers.net` (address, server name, version, parser) |
 | deathmsg | Funny chat messages for unusual deaths (drowning, falling, goomba stomps, boot kills, telefrags, admin slaps, ...) |
 | webapi | Signed JSON API (HMAC, IP allow list, optional TLS) for the web admin **[b3pyweb](https://github.com/Chris-The-Tuner/b3pyweb)**, plus chat log. Off by default |

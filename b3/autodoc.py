@@ -5,7 +5,9 @@ Configuration in b3.json:
       "enabled": true,
       "type": "html",                 // html | htmltable | json | xml
       "maxlevel": "superadmin",       // higher commands are not listed
-      "destination": "../www/b3_commands.html",   // file or ftp://user:pass@host/path/file.html
+      "destination": "../www/b3_commands.html",   // file, ftp://user:pass@host/path/file.html
+                                                  // or ftps://... (FTP over TLS; add ?verify=0 to
+                                                  // accept a self-signed certificate)
       "template": "templates/autodoc.html",       // only for type html (optional)
       "title": "Commands"             // optional, defaults to the server name
     }
@@ -18,6 +20,7 @@ import html
 import io
 import json
 import logging
+import ssl
 import time
 import urllib.parse
 import xml.etree.ElementTree as ET
@@ -141,17 +144,9 @@ class AutoDoc:
     # ------------------------------------------------------------------ writing
     def _write(self, text: str):
         dest = self.destination
-        if dest.lower().startswith("ftp://"):
-            u = urllib.parse.urlsplit(dest)
-            path = urllib.parse.unquote(u.path)
-            folder, _, filename = path.rpartition("/")
-            with ftplib.FTP() as ftp:
-                ftp.connect(u.hostname, u.port or 21, timeout=20)
-                ftp.login(urllib.parse.unquote(u.username or "anonymous"), urllib.parse.unquote(u.password or ""))
-                if folder:
-                    ftp.cwd(folder)
-                ftp.storbinary(f"STOR {filename}", io.BytesIO(text.encode("utf-8")))
-            log.info("Autodoc uploaded via FTP: %s%s", u.hostname, path)
+        scheme = dest.split(":", 1)[0].lower()
+        if scheme in ("ftp", "ftps"):
+            upload_ftp(dest, text.encode("utf-8"))
             return
         if dest.lower().startswith("file://"):
             dest = urllib.parse.unquote(urllib.parse.urlsplit(dest).path)
@@ -173,3 +168,50 @@ class AutoDoc:
             await asyncio.to_thread(self._write, text)
         except Exception as e:
             log.error("Autodoc could not be created: %s", e)
+
+
+# ---------------------------------------------------------------------- FTP / FTPS
+class _FTP_TLS(ftplib.FTP_TLS):
+    """FTP_TLS that reuses the TLS session of the control connection for data connections.
+
+    Many servers (ProFTPD as used by Plesk, vsftpd, FileZilla Server) require this and otherwise
+    refuse the upload with "522 ... session reuse required".
+    """
+
+    def ntransfercmd(self, cmd, rest=None):
+        conn, size = ftplib.FTP.ntransfercmd(self, cmd, rest)
+        if self._prot_p:
+            conn = self.context.wrap_socket(conn, server_hostname=self.host,
+                                            session=self.sock.session)
+        return conn, size
+
+
+def upload_ftp(url: str, data: bytes, timeout: float = 20):
+    """Upload ``data`` to ``ftp://user:pass@host[:port]/path/file`` or ``ftps://...`` (explicit TLS).
+
+    An existing file is overwritten. ``?verify=0`` (ftps only) skips the certificate check.
+    """
+    u = urllib.parse.urlsplit(url)
+    secure = u.scheme.lower() == "ftps"
+    query = urllib.parse.parse_qs(u.query)
+    path = urllib.parse.unquote(u.path)
+    folder, _, filename = path.rpartition("/")
+    if not u.hostname or not filename:
+        raise ValueError(f"invalid FTP destination (need {u.scheme}://user:pass@host/path/file)")
+    if secure:
+        ctx = ssl.create_default_context()
+        if query.get("verify", ["1"])[0].strip().lower() in ("0", "no", "false", "off"):
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
+        ftp: ftplib.FTP = _FTP_TLS(context=ctx, timeout=timeout)
+    else:
+        ftp = ftplib.FTP(timeout=timeout)
+    with ftp:
+        ftp.connect(u.hostname, u.port or 21)
+        ftp.login(urllib.parse.unquote(u.username or "anonymous"), urllib.parse.unquote(u.password or ""))
+        if secure:
+            ftp.prot_p()            # encrypt the data connection too
+        if folder:
+            ftp.cwd(folder)
+        ftp.storbinary(f"STOR {filename}", io.BytesIO(data))
+    log.info("Autodoc uploaded via %s: %s%s", "FTPS" if secure else "FTP", u.hostname, path)

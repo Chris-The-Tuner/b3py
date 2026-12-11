@@ -52,7 +52,7 @@ The tables below use the file names; the defaults for every key are in the file 
 | `autodoc.enabled` | Generate the command reference (on startup and after `!reconfig`) |
 | `autodoc.type` | `html` (page with search and filter), `htmltable` (just the `<table>` for embedding), `json`, `xml` |
 | `autodoc.maxlevel` | Commands above this level are not listed, e.g. `"admin"` for a public page |
-| `autodoc.destination` | File (relative to b3.json, e.g. straight into a web root) or `ftp://user:pass@host/path/file.html` |
+| `autodoc.destination` | File (relative to b3.json, e.g. straight into a web root), `ftp://user:pass@host/path/file.html` or `ftps://user:pass@host/path/file.html` (FTP with explicit TLS, recommended – e.g. Plesk often requires it). An existing file is overwritten, the folder must exist. Special characters in user/password must be URL-encoded (`@` → `%40`, `:` → `%3A`, `#` → `%23`, `/` → `%2F`). Port: `host:2121`. FTPS checks the server certificate; append `?verify=0` to accept a self-signed one |
 | `autodoc.template` | Custom HTML template (placeholders `$title`, `$json_data`, `$table`, `$generated`); empty = bundled `b3/autodoc_template.html` |
 | `autodoc.title` | Page title; empty = server name (`sv_hostname`) |
 | `messages` | Texts for kick/ban/unban (`$clientname $adminname $reason $banduration`) |
