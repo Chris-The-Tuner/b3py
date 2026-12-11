@@ -721,3 +721,27 @@ def test_first_start(tmp_path, capsys):
     assert "Created" in capsys.readouterr().out
     assert main(["-c", str(cfg)]) == 1                       # refuses to run with CHANGEME
     assert "rcon_password" in capsys.readouterr().err
+
+
+def test_nextmap_from_mapcycle(run):
+    async def scenario(h: Harness):
+        f, bot = h.fake, h.bot
+        f.say(0, "!iamgod")
+        await h.settle()
+        # nothing voted: the map cycle decides (server writes the name as g_nextCycleMap)
+        f.cvars["g_nextmap"] = ""
+        f.cvars["g_nextcyclemap"] = "q_1upxmas"
+        m = h.mark()
+        f.say(0, "!nextmap")
+        await h.settle()
+        assert "cvarlist g_next" in h.sent(m) and h.said(m, "Next Map: ^2q_1upxmas")
+        # a voted / !setnextmap map wins
+        f.cvars["g_nextmap"] = "ut4_casa"
+        assert await bot.game.get_next_map() == "ut4_casa"
+        # server without cvarlist answer: single cvar queries as fallback
+        f.cvars["g_nextmap"] = ""
+        orig = f.handle
+        f.handle = lambda cmd: "" if cmd.startswith("cvarlist") else orig(cmd)
+        assert await bot.game.get_next_map() == "q_1upxmas"
+
+    run(scenario)

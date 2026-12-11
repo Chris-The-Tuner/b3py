@@ -18,6 +18,8 @@ log = logging.getLogger("b3.q3a")
 RE_TIME = re.compile(r"^\s*(?:\d+:\d+(?:\.\d+)?\s+)?")
 RE_INFOSTRING = re.compile(r"\\([^\\]+)\\([^\\]*)")
 RE_CVAR = re.compile(r'"(?P<cvar>[a-z0-9_.]+)"\s+is:\s*"(?P<value>.*?)(?:\^7)?"', re.I)
+# cvarlist line: flag columns, name, "value"   e.g. 'S     A  g_nextcyclemap "ut4_abbey"'
+RE_CVARLIST_LINE = re.compile(r'(?P<cvar>[A-Za-z_][\w.]*)\s+"(?P<value>.*)"\s*$')
 RE_STATUS_LINE = re.compile(
     r"^\s*(?P<slot>\d+)\s+(?P<score>-?\d+)\s+(?P<ping>\d+|CNCT|ZMBI)\s+(?P<name>.*?)\s+"
     r"(?P<last>\d+)\s+(?P<ip>\S+)\s+(?P<qport>\d+)\s+(?P<rate>\d+)$", re.I)
@@ -66,7 +68,20 @@ class Quake3Game(Game):
         m = RE_CVAR.search(data)
         if m and m.group("cvar").lower() == name.lower():
             return m.group("value")
+        log.debug("get_cvar(%s): unexpected reply %r", name, data[:200])
         return None
+
+    async def get_cvars(self, prefix: str) -> dict[str, str]:
+        """All cvars starting with ``prefix`` in one request ('cvarlist <prefix>'), names in lower case."""
+        data = await self.write(f"cvarlist {prefix}")
+        out: dict[str, str] = {}
+        for line in data.splitlines():
+            m = RE_CVARLIST_LINE.search(line)
+            if m and m.group("cvar").lower().startswith(prefix.lower()):
+                out[m.group("cvar").lower()] = m.group("value")
+        if not out:
+            log.debug("get_cvars(%s): unexpected reply %r", prefix, data[:200])
+        return out
 
     async def set_cvar(self, name: str, value):
         await self.write(f'set {name} "{sanitize_rcon(str(value))}"')
@@ -122,8 +137,8 @@ class Quake3Game(Game):
         await self.write("vstr nextmap", want_reply=False)
 
     async def get_next_map(self) -> str | None:
-        nm = await self.get_cvar("g_nextmap")
-        return nm.strip() if nm else None
+        nm = strip_colors(await self.get_cvar("g_nextmap") or "").strip()
+        return nm or None
 
     # ================================================================== startup
     async def startup(self):

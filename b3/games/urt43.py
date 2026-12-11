@@ -182,11 +182,18 @@ class UrT43(Quake3Game):
         await self.write("cyclemap", want_reply=False)
 
     async def get_next_map(self) -> str | None:
-        nm = await self.get_cvar("g_nextmap")
-        if nm:
-            return nm.strip()
-        nm = await self.get_cvar("g_nextcyclemap")
-        return nm.strip() if nm else None
+        """g_nextmap (set by vote or !setnextmap) wins, otherwise g_nextcyclemap from the map cycle.
+        Both are read with one 'cvarlist g_next' request like the original B3; single cvar
+        queries are the fallback."""
+        cvars = await self.get_cvars("g_next")
+        if not cvars:
+            cvars = {"g_nextmap": await self.get_cvar("g_nextmap") or "",
+                     "g_nextcyclemap": await self.get_cvar("g_nextcyclemap") or ""}
+        for key in ("g_nextmap", "g_nextcyclemap"):
+            nm = strip_colors(cvars.get(key, "")).strip()
+            if nm:
+                return nm
+        return None
 
     async def force_team(self, cid, team: str):
         await self.write(f"forceteam {cid} {team}")

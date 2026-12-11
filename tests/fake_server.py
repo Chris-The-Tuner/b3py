@@ -15,6 +15,8 @@ class FakeUrT(asyncio.DatagramProtocol):
         self.players: dict[str, dict] = {}     # cid -> {name, guid, ip, team, ping, auth}
         self.cvars = {"sv_hostname": "^1Test ^7Server", "g_gametype": "7", "mapname": "ut4_turnpike",
                       "g_nextmap": "ut4_casa", "g_gear": "0", "g_matchmode": "0"}
+        # how the server writes some names (cvars are case-insensitive)
+        self.display = {"g_nextcyclemap": "g_nextCycleMap"}
         self.maps = ["ut4_turnpike", "ut4_casa", "ut4_abbey", "ut4_algiers", "ut4_uptown"]
         self.transport = None
 
@@ -115,7 +117,7 @@ class FakeUrT(asyncio.DatagramProtocol):
         if name == "fdir":
             return "---------------\n" + "\n".join(f"maps/{m}.bsp" for m in self.maps) + f"\n{len(self.maps)} files listed\n"
         if name == "set" and len(parts) >= 3:
-            self.cvars[parts[1]] = cmd.split(None, 2)[2].strip('"')
+            self.cvars[parts[1].lower()] = cmd.split(None, 2)[2].strip('"')
             return ""
         if name in ("addbot", "say", "tell", "bigtext", "kick", "slap", "nuke", "forceteam", "map", "cyclemap", "mute",
                     "smite", "veto", "restart", "reload", "shuffleteams", "swapteams"):
@@ -126,8 +128,14 @@ class FakeUrT(asyncio.DatagramProtocol):
             elif name == "kick":
                 self.players.pop(parts[1], None)
             return ""
-        if len(parts) == 1 and name in self.cvars:
-            return f'"{name}" is:"{self.cvars[name]}^7" default:"0^7"\n'
+        if name == "cvarlist":
+            prefix = parts[1].lower() if len(parts) > 1 else ""
+            lines = [f'S     A  {self.display.get(k, k)} "{v}"' for k, v in self.cvars.items()
+                     if k.lower().startswith(prefix)]
+            return "\n".join(lines) + f"\n\n{len(lines)} total cvars\n"
+        if len(parts) == 1 and name.lower() in self.cvars:
+            key = name.lower()
+            return f'"{self.display.get(key, key)}" is:"{self.cvars[key]}^7", the default is:"^7"\n'
         return f"Unknown command \"{name}\"\n"
 
 
