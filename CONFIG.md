@@ -31,7 +31,7 @@ The tables below use the file names; the defaults for every key are in the file 
 | Key | Meaning |
 |---|---|
 | `b3.bot_name` | Name in the startup message |
-| `b3.parser` | Game parser, currently `iourt43` (Urban Terror 4.3) |
+| `b3.parser` | Game parser: `iourt43` (Urban Terror 4.3), `smg11` (Smokin' Guns 1.1), `wop15` (World of Padman 1.5) |
 | `b3.bot_prefix` | Prefix in front of every chat message of the bot |
 | `b3.database` | SQLite file (relative to b3.json) |
 | `b3.logfile` / `b3.log_level` | Log file (empty = console only), `DEBUG`/`INFO`/`WARNING`/`ERROR` |
@@ -45,7 +45,7 @@ The tables below use the file names; the defaults for every key are in the file 
 | `server.rcon_password` | RCON password |
 | `server.game_log` | Path to `games.log` |
 | `server.rcon_delay` / `server.rcon_timeout` | Pause between RCON commands / time to wait for a reply (seconds) |
-| `server.line_length` | Characters per chat line |
+| `server.line_length` | Characters per chat line; `0` = default of the game (Urban Terror 90, Smokin' Guns and World of Padman 65) |
 | `server.use_auth_as_guid` | Use the FrozenSand login instead of `cl_guid` as player id |
 | `server.read_log_from_start` | Testing only: read the log from the beginning |
 | `plugins` | List in load order: `{"name": "...", "config": "file.json", "enabled": true}`; `admin` must come first |

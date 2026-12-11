@@ -9,7 +9,8 @@ from __future__ import annotations
 import logging
 import re
 
-from ..clients import Team
+from ..clients import Client, Team
+from ..events import EventType as E
 from ..functions import sanitize_rcon, strip_colors
 from .base import Game
 
@@ -29,6 +30,9 @@ def parse_infostring(data: str) -> dict[str, str]:
     if not data.startswith("\\"):
         data = "\\" + data
     return {k: v for k, v in RE_INFOSTRING.findall(data)}
+
+
+RE_NEXTMAP = re.compile(r"(?:^|;)\s*(?:(?P<vstr>vstr\s+(?P<var>[\w.]+))|(?:map|devmap)\s+(?P<map>[\w.-]+))", re.I)
 
 
 def team_from(value) -> Team:
@@ -140,6 +144,21 @@ class Quake3Game(Game):
         nm = strip_colors(await self.get_cvar("g_nextmap") or "").strip()
         return nm or None
 
+    async def next_map_from_vstr(self, var: str = "nextmap", depth: int = 6) -> str | None:
+        """Follow a classic Quake 3 map rotation ('set nextmap "vstr m2"', 'set m2 "map x; set nextmap vstr m3"')
+        and return the map that 'vstr nextmap' would load."""
+        for _ in range(depth):
+            value = await self.get_cvar(var)
+            if not value:
+                return None
+            m = RE_NEXTMAP.search(strip_colors(value))
+            if not m:
+                return None
+            if m.group("map"):
+                return m.group("map")
+            var = m.group("var")
+        return None
+
     # ================================================================== startup
     async def startup(self):
         hostname = await self.get_cvar("sv_hostname")
@@ -183,6 +202,71 @@ class Quake3Game(Game):
     async def on_userinfo(self, cid: str, info: dict[str, str]):
         """Hook: create/update a client from a userinfo dict. Implemented by the game."""
         raise NotImplementedError
+
+    async def upsert_client(self, cid: str, *, name: str, guid: str = "", ip: str = "",
+                            team: Team | None = None, bot_player: bool = False) -> Client | None:
+        """Generic Quake 3 client handling: update the client on ``cid`` or create it.
+
+        A different GUID on a known slot means the old player left. Without a GUID the IP is used
+        (``IP:1.2.3.4``), bots get ``BOT:<NAME>``. Returns the client or None if it cannot be created.
+        """
+        name = (name or "").replace(" ", "") or "UnnamedPlayer"
+        guid = (guid or "").strip().upper()
+        ip = (ip or "").split(":")[0]
+        if ip in ("loopback", "localhost"):
+            ip = "127.0.0.1"
+        if bot_player:
+            ip = "0.0.0.0"
+            guid = "BOT:" + strip_colors(name).upper()
+        client = self.bot.clients.by_cid(cid)
+        if client is not None:
+            if guid and client.guid and guid != client.guid and not client.is_bot \
+                    and not client.guid.startswith("IP:"):
+                log.info("Slot %s: new GUID, previous player gone", cid)
+                await self._disconnect(cid)
+                client = None
+            else:
+                if name != client.exact_name:
+                    await self.bot.rename_client(client, name)
+                if ip and ip != "bot":
+                    client.ip = ip
+                if team is not None and team != client.team:
+                    old, client.team = client.team, team
+                    self._q(E.CLIENT_TEAM_CHANGE, client=client, data=team, extra={"old": old})
+                return client
+        if ip == "bot":
+            ip = ""
+        if not guid:
+            if not ip:
+                log.debug("Slot %s: neither GUID nor IP yet - waiting for more userinfo", cid)
+                return None
+            guid = f"IP:{ip}"
+        client = Client(self.bot, cid, guid=guid, name=name, ip=ip, bot_player=bot_player)
+        if team is not None:
+            client.team = team
+        self.bot.clients.add(client)
+        self._q(E.CLIENT_CONNECT, client=client)
+        await self.bot.auth_client(client)
+        return client
+
+    def speaker_and_text(self, data: str) -> tuple[Client | None, str]:
+        """Find the speaker of a chat line. Accepts 'Name: text', '<cid> Name: text' and '<cid> text'."""
+        m = re.match(r"^(?P<cid>\d+):?\s+(?P<rest>.*)$", data)
+        if m:
+            client = self.bot.clients.by_cid(m["cid"])
+            if client is not None:
+                rest = m["rest"]
+                for n in (client.exact_name, client.name):
+                    if rest.startswith(n + ":"):
+                        return client, rest[len(n) + 1:].strip()
+                if not self.bot.clients.by_name_exact(data.partition(":")[0]):
+                    return client, rest.strip()
+        name, sep, text = data.partition(":")
+        if sep:
+            client = self.bot.clients.by_name_exact(name.strip())
+            if client is not None:
+                return client, text.strip()
+        return None, data
 
     # ================================================================== log
     def parse_special(self, line: str) -> bool:

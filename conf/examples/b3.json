@@ -20,7 +20,7 @@
     "game_log": "/home/urt/.q3a/q3ut4/games.log",
     "rcon_delay": 0.3,
     "rcon_timeout": 1.5,
-    "line_length": 90,
+    "line_length": 0,
     "use_auth_as_guid": false,
     "read_log_from_start": false
   },

@@ -6,7 +6,8 @@ A lean rewrite of [Big Brother Bot (B3)](https://github.com/BigBrotherBot/big-br
 Same idea, same commands, same groups, but new code and a JSON configuration:
 `asyncio` instead of threads, SQLite instead of MySQL and **no external dependencies** (standard library only).
 
-Supported game: **Urban Terror 4.3** (ioUrT, same log format as 4.2).
+Supported games: **Urban Terror 4.3** (ioUrT, same log format as 4.2), **Smokin' Guns 1.1** and
+**World of Padman 1.5** (see [Other games](#other-games)).
 
 > Unofficial project, not affiliated with the original BigBrotherBot team. License: GPL-2.0 (see below).
 
@@ -127,6 +128,11 @@ Everything lives in `conf/` as JSON. **Every setting is explained in [CONFIG.md]
 
 ## Other games
 
+Supported: **Urban Terror 4.3** (`"parser": "iourt43"`, default), **Smokin' Guns 1.1** (`"smg11"`) and
+**World of Padman 1.5** (`"wop15"`). The Smokin' Guns and World of Padman parsers are ports of the original B3
+parsers; the Urban Terror plugins `poweradminurt` and `deathmsg` are skipped for them. On a classic map rotation
+(`set nextmap "vstr m2"`) `!nextmap` follows the vstr chain.
+
 All game specific code lives in `b3/games/`. The rest of the bot (admin system, bans, warnings, stats, ...)
 only talks to the interface in `b3/games/base.py`, so adding a game means writing one parser:
 
@@ -135,11 +141,13 @@ only talks to the interface in `b3/games/base.py`, so adding a game means writin
 | `b3/games/base.py` | `Game` – the interface every parser implements (`say`, `tell`, `kick`, `get_players`, `startup`, `parse_line`, optional `bigtext`, cvars, maps, `force_team`, ...) |
 | `b3/games/q3a.py` | `Quake3Game` – shared code for Quake 3 engine games: RCON text protocol, `status`, `dumpuser`, cvars, map list, `Action: data` log lines |
 | `b3/games/urt43.py` | `UrT43` – Urban Terror 4.3, built on `Quake3Game` |
+| `b3/games/smg11.py` | `SmokinGuns11` – Smokin' Guns 1.1 (parser `smg11`) |
+| `b3/games/wop15.py` | `WorldOfPadman15` – World of Padman 1.5 (parser `wop15`) |
 | `b3/games/__init__.py` | `PARSERS` – maps the `"parser"` value in `b3.json` to a class |
 
 Steps for a new game:
 
-1. Subclass `Quake3Game` (Quake 3 engine games such as OpenArena, Smokin' Guns or Wolfenstein: ET) or `Game` (anything else).
+1. Subclass `Quake3Game` (Quake 3 engine games such as OpenArena or Wolfenstein: ET) or `Game` (anything else).
 2. Set `name`, `label`, `gametypes`/`team_game_types` and map log actions to handlers in `self._handlers`.
    Handlers turn log lines into events (`self._q(EventType.CLIENT_KILL, client=..., target=..., data=...)`).
 3. Register the class in `PARSERS` and select it with `"parser"` in `b3.json`.

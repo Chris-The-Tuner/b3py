@@ -57,11 +57,13 @@ class Game:
     team_game_types: set[str] = set()
     #: prefixes tried when searching map names ("abbey" -> "ut4_abbey")
     map_prefixes: tuple[str, ...] = ()
+    #: chat line length if server.line_length is not set
+    default_line_length: int = 90
 
     def __init__(self, bot: "Bot"):
         self.bot = bot
         self.state = GameState(set(self.team_game_types))
-        self.line_length = bot.config.getint("server", "line_length", 90)
+        self.line_length = bot.config.getint("server", "line_length", 0) or self.default_line_length
         self.msg_prefix = bot.config.getstr("b3", "bot_prefix", "^0(^2b3^0)^7:")
         self._maps_cache: list[str] | None = None
 

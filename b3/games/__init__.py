@@ -10,6 +10,8 @@ import importlib
 
 PARSERS: dict[str, str] = {
     "iourt43": "b3.games.urt43:UrT43",
+    "smg11": "b3.games.smg11:SmokinGuns11",
+    "wop15": "b3.games.wop15:WorldOfPadman15",
 }
 
 
