@@ -68,6 +68,8 @@ set rconpassword "..."
 ./update.sh          # download and install it
 ```
 
+What changed in each version: [CHANGELOG.md](CHANGELOG.md).
+
 `run.sh` checks for a new version on every start and shows a notice if there is one – the bot starts anyway, nothing
 is installed automatically. The check gives up after 10 seconds if GitHub is not reachable; turn it off with
 `B3PY_NO_UPDATE_CHECK=1 ./run.sh`.

@@ -1,0 +1,53 @@
+# Changelog
+
+All notable changes to b3py. Newest first. Update with `./update.sh`.
+
+> Note: after 1.5.0 the version number was accidentally set back to 1.3.x by an update package.
+> 1.3.1–1.3.7 and the first 1.4.0 (Smokin' Guns / World of Padman) came after 1.5.0; numbering continues with 1.6.0.
+
+## 1.6.0 – 2026-12-11
+- Smokin' Guns 1.1 (`"parser": "smg11"`) and World of Padman 1.5 (`"parser": "wop15"`), ports of the original
+  B3 parsers (released as 1.4.0 by mistake)
+- `!nextmap` follows classic Quake 3 map rotations (`set nextmap "vstr m2"`) for these games
+- `server.line_length` `0` = default of the game (Urban Terror 90, Smokin' Guns / World of Padman 65)
+- CHANGELOG.md added
+
+## 1.3.7 – 2026-12-11
+- Master list moved to `master.b3py.de`
+- License GPL-2.0
+
+## 1.3.6 – 2026-12-11
+- systemd unit removed
+- `run.sh` restarts the bot after `!restart` (exit code 3)
+
+## 1.3.5 – 2026-12-11
+- `run.sh` checks GitHub on start and shows a notice if an update is available; the bot starts anyway
+
+## 1.3.4 – 2026-12-11
+- Autodoc upload via FTPS (`ftps://…`, `?verify=0` for self-signed certificates)
+
+## 1.3.3 – 2026-12-11
+- `webapi` and `xlrsync` listed in `conf/examples/b3.json` (disabled by default)
+
+## 1.3.2 – 2026-12-11
+- Default `rcon_delay` 0.3 s – fixes replies that went missing right after a cvar query (e.g. `!nextmap`)
+
+## 1.3.1 – 2026-12-11
+- Next map read with `cvarlist g_next` (`g_nextmap` before `g_nextcyclemap`)
+
+## 1.5.0 – 2026-12-10
+- `xlrsync` plugin: pushes XLRstats to the public stats website b3pystats
+
+## 1.4.0 – 2026-12-10
+- `webapi` plugin for the web admin b3pyweb
+
+## 1.3.0 – 2026-12-10
+- Settings in `conf/`, shipped defaults in `conf/examples/`
+- Install and update via git, `update.sh`
+
+## 1.2.0 – 2026-12-10
+- Parser base classes (`b3/games/`) for further games
+
+## 1.1.0 – 2026-12-10
+- First public version: Urban Terror 4.3, SQLite, JSON configuration, core plugins, XLRstats, adv,
+  autodoc, bot support, master list, deathmsg
