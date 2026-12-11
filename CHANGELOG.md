@@ -5,6 +5,9 @@ All notable changes to b3py. Newest first. Update with `./update.sh`.
 > Note: after 1.5.0 the version number was accidentally set back to 1.3.x by an update package.
 > 1.3.1–1.3.7 and the first 1.4.0 (Smokin' Guns / World of Padman) came after 1.5.0; numbering continues with 1.6.0.
 
+## 1.12.1
+- Tests: AFK test also waits for the chat announcements (still failed now and then on GitHub)
+
 ## 1.12.0
 - poweradminurt bot support: the bot fills the server itself with
   `addbot <type> <skill> <team> <ping> <name>` – ping (default 10) and names from the config

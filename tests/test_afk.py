@@ -55,10 +55,9 @@ def test_afk_spec(tmp_path):
         mark = h.mark()
         f.log(*["Kill: 0 1 19: Alice killed Bob by UT_MOD_LR300"] * 3)
         assert await wait_for(h, lambda: any(c.startswith("tell 1 ") and "AFK" in c for c in h.sent(mark)))
-        assert h.said(mark, "seems to be AFK")
+        assert await wait_for(h, lambda: h.said(mark, "seems to be AFK"))
         assert await wait_for(h, lambda: "forceteam 1 spectator" in h.sent(mark))
-        await h.settle()
-        assert h.said(mark, "moved to spectator") and bob.team == Team.SPEC
+        assert await wait_for(h, lambda: h.said(mark, "moved to spectator") and bob.team == Team.SPEC)
 
         # Carl answers in time -> nothing happens (long answer time, so a slow machine can't miss it)
         p.last_chance = 3.0
