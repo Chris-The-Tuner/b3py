@@ -110,7 +110,7 @@ Causes without an entry stay silent, so normal weapon kills never trigger a mess
 
 ## plugin_publist.json
 
-Reports the bot to the master list (`b3master.pro-gameservers.net`), like the original publist plugin. Only the
+Reports the bot to the master list (`master.b3py.de`), like the original publist plugin. Only the
 server address (`server.public_ip`/`server.port`; without a public IP the sender's IP is used), server name, b3py version and parser are sent.
 
 | Key | Meaning |

@@ -6,9 +6,9 @@ Same idea, same commands, same groups, but new code and a JSON configuration:
 
 Supported game: **Urban Terror 4.3** (ioUrT, same log format as 4.2).
 
-> Unofficial project, not affiliated with the original BigBrotherBot team. License: GPL-2.0-or-later (see below).
+> Unofficial project, not affiliated with the original BigBrotherBot team. License: GPL-2.0 (see below).
 
-Active b3py bots: **https://b3master.pro-gameservers.net**
+Website: **https://b3py.de** · Active b3py bots: **https://master.b3py.de**
 
 ## Features
 
@@ -27,7 +27,7 @@ Active b3py bots: **https://b3master.pro-gameservers.net**
 | stats | Per-map statistics, awards at the end of a map |
 | xlrstats | Persistent statistics with ELO skill (same formula as the original), weapon and map stats |
 | autodoc | Command reference as an HTML page (search, group filter, dark/light), HTML table, JSON or XML – written to a file or uploaded via FTP/FTPS |
-| publist | Reports the bot to the master list `b3master.pro-gameservers.net` (address, server name, version, parser) |
+| publist | Reports the bot to the master list `master.b3py.de` (address, server name, version, parser) |
 | deathmsg | Funny chat messages for unusual deaths (drowning, falling, goomba stomps, boot kills, telefrags, admin slaps, ...) |
 | webapi | Signed JSON API (HMAC, IP allow list, optional TLS) for the web admin **[b3pyweb](https://github.com/Chris-The-Tuner/b3pyweb)**, plus chat log. Off by default |
 | xlrsync | Pushes XLRstats (plus opponents, hit zones, flag/bomb actions) to the public stats website **[b3pystats](https://github.com/Chris-The-Tuner/b3pystats)**. Push only, no open port. Off by default |
@@ -215,5 +215,5 @@ tests/           tests with a simulated UrT server
 
 b3py is a rewrite of [Big Brother Bot](https://github.com/BigBrotherBot/big-brother-bot) (© the BigBrotherBot team, GPL v2 or later).
 Some data and texts come from the original: the damage table of the UrT parser, the XLRstats skill formula,
-warn reasons, rules and spree messages. That is why b3py is licensed under the
-**GNU General Public License, version 2 or (at your option) any later version** – see [LICENSE](LICENSE).
+warn reasons, rules and spree messages.
+b3py is licensed under the **GNU General Public License, version 2** (GPL-2.0) – see [LICENSE](LICENSE).

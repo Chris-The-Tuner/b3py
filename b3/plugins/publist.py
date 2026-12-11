@@ -14,7 +14,7 @@ from .. import __version__
 from ..events import EventType as E
 from ..plugin import Plugin
 
-DEFAULT_URL = "https://b3master.pro-gameservers.net/api/heartbeat.php"
+DEFAULT_URL = "https://master.b3py.de/api/heartbeat.php"
 
 
 class PublistPlugin(Plugin):
