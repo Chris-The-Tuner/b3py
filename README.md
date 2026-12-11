@@ -28,6 +28,7 @@ Website: **https://b3py.de** · Active b3py bots: **https://master.b3py.de**
 | geolocation | Country of each player (free DB-IP database, downloaded automatically), `!locate`. Off by default |
 | afk | Inactive players are asked "Are you AFK?" and moved to spectator (or kicked) without an answer, `!afk`. Off by default |
 | firstkill | Announces the first kill, first team kill, first kill by headshot and first HE grenade kill of a map – as bigtext, in the chat or both. Off by default |
+| headshotcounter | Counts headshots per player and round, shows the count after every headshot (top left) and names the best headshooter at the end of the round, `!hs`. Off by default |
 | pingwatch | High ping / connection interrupted (999) → warning or kick, `!ci`, `!ping` |
 | spree | Killing/losing spree messages |
 | stats | Per-map statistics, awards at the end of a map |

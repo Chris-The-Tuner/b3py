@@ -208,6 +208,24 @@ A headshot is a kill whose last hit went to the head or helmet (Urban Terror: no
 The first grenade kill is announced on its own, also later in the map; if it is the first kill of the map, only the
 grenade message is shown.
 
+## plugin_headshotcounter.json
+
+Port of the headshot counter of the original poweradminurt plugin. Disabled by default: set `"enabled": true` for
+`headshotcounter` in `b3.json`. Counts hits on head and helmet (Urban Terror needs `g_loghits 1`; team hits and
+bots don't count).
+
+| Key | Meaning |
+|---|---|
+| `settings.announce_each` | Show the count after every headshot |
+| `settings.output` | `notice` (top left, like the original's "broadcast"), `say` (chat), `bigtext` or `private` (only the shooter) |
+| `settings.show_percentage` / `percent_after` / `percent_min` | Add the share of headshots in all hits from `percent_after` headshots on, if it is at least `percent_min` % |
+| `settings.round_summary` / `summary_output` / `summary_min` | At the end of the round name the player(s) with the most headshots (once, ties are all named); nobody below `summary_min` |
+| `settings.reset` | `round` (default) or `map`. Game types without rounds (CTF, FFA, ...) count per map |
+| `settings.ignore_bots` | Bots are not counted |
+| `messages` | `headshot`, `headshot_one`, `headshot_percent` (`$name`, `$count`, `$percent`, `$hits`), `summary` (`$names`, `$count`), `summary_none`. An empty text is not shown |
+
+`!hs [<player>]` (alias of `!headshots`) shows the headshots of this round.
+
 ## plugin_pingwatch.json
 
 `interval` (s), `max_ping`, `max_strikes`, `ignore_level`, `kick_ci`.

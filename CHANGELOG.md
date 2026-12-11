@@ -5,6 +5,11 @@ All notable changes to b3py. Newest first. Update with `./update.sh`.
 > Note: after 1.5.0 the version number was accidentally set back to 1.3.x by an update package.
 > 1.3.1–1.3.7 and the first 1.4.0 (Smokin' Guns / World of Padman) came after 1.5.0; numbering continues with 1.6.0.
 
+## 1.10.0
+- New `headshotcounter` plugin (off by default): headshots per player and round, count after every headshot
+  (top left, chat, bigtext or private), the best headshooter at the end of the round, `!hs`
+- Game interface: `notice()` for short messages in the notification area (top left)
+
 ## 1.9.0
 - New `firstkill` plugin (off by default): first kill, first team kill, first kill by headshot and first HE grenade
   kill of a map, as bigtext, in the chat or both; each one can be switched off and has its own text in

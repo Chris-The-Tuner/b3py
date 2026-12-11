@@ -67,6 +67,16 @@ class Quake3Game(Game):
     async def kick(self, cid, reason: str = ""):
         await self.write(f"clientkick {cid}")
 
+    async def notice(self, text: str):
+        """Plain text sent as console command: the game prints it to all players (top left).
+        It always starts with a colour code, so it can never be read as a command."""
+        text = sanitize_rcon(text).strip()
+        if not text:
+            return
+        if not text.startswith("^"):
+            text = "^7" + text
+        await self.write(text[:self.line_length * 2], want_reply=False)
+
     async def get_cvar(self, name: str) -> str | None:
         data = await self.write(name)
         m = RE_CVAR.search(data)

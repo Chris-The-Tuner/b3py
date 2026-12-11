@@ -98,6 +98,11 @@ class Game:
         """Big centered message; falls back to a normal chat message."""
         await self.say(text)
 
+    async def notice(self, text: str):
+        """Short message in the notification area (top left), without the bot prefix;
+        falls back to a normal chat message."""
+        await self.say(text)
+
     async def get_cvar(self, name: str) -> str | None:
         return None
 

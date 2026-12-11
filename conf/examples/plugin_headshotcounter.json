@@ -1,0 +1,24 @@
+{
+  // Headshot counter: head/helmet hits per player and round (Urban Terror needs g_loghits 1).
+  "commands": {"headshots-hs": "user"},
+  "settings": {
+    "announce_each": true,      // show the count after every headshot
+    "output": "notice",         // notice (top left), say (chat), bigtext or private (only to the shooter)
+    "show_percentage": true,    // add the share of headshots in all hits ...
+    "percent_after": 5,         // ... from this many headshots on ...
+    "percent_min": 10,          // ... if it is at least this many percent
+    "round_summary": true,      // at the end of the round: player(s) with the most headshots
+    "summary_output": "say",    // notice, say or bigtext
+    "summary_min": 1,           // name nobody below this many headshots
+    "reset": "round",           // round or map (maps without rounds, e.g. CTF: always per map)
+    "ignore_bots": true
+  },
+  "messages": {
+    // $name, $count, $percent, $hits / summary: $names, $count. An empty text ("") is not shown.
+    "headshot": "^2$name^7: ^3$count^7 headshots this round",
+    "headshot_one": "^2$name^7: ^31^7 headshot this round",
+    "headshot_percent": "^2$name^7: ^3$count^7 headshots this round ^7($percent% of hits)",
+    "summary": "^7Most headshots this round: ^2$names^7 with ^3$count",
+    "summary_none": ""
+  }
+}

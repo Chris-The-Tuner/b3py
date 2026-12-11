@@ -39,6 +39,7 @@
     {"name": "deathmsg", "config": "plugin_deathmsg.json"},
     {"name": "afk", "config": "plugin_afk.json", "enabled": false},
     {"name": "firstkill", "config": "plugin_firstkill.json", "enabled": false},
+    {"name": "headshotcounter", "config": "plugin_headshotcounter.json", "enabled": false},
     {"name": "geolocation", "config": "plugin_geolocation.json", "enabled": false},
     {"name": "publist", "config": "plugin_publist.json"},
     {"name": "webapi", "config": "plugin_webapi.json", "enabled": false},
