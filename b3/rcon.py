@@ -35,7 +35,7 @@ class Rcon:
     """
 
     def __init__(self, host: str, port: int, password: str, *, encoding: str = "latin-1",
-                 delay: float = 0.12, timeout: float = 1.5, gap: float = 0.15):
+                 delay: float = 0.3, timeout: float = 1.5, gap: float = 0.15):
         self.host = host
         self.port = port
         self.password = password

@@ -65,7 +65,7 @@ class Bot:
             self.config.getint("server", "port", 27960),
             self.config.getstr("server", "rcon_password", ""),
             encoding=enc,
-            delay=self.config.getfloat("server", "rcon_delay", 0.12),
+            delay=self.config.getfloat("server", "rcon_delay", 0.3),
             timeout=self.config.getfloat("server", "rcon_timeout", 1.5),
         )
         self.game = load_parser(self.config.getstr("b3", "parser", "iourt43"))(self)

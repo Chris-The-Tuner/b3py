@@ -18,7 +18,7 @@
     "rcon_ip": "",
     "rcon_password": "CHANGEME",
     "game_log": "/home/urt/.q3a/q3ut4/games.log",
-    "rcon_delay": 0.12,
+    "rcon_delay": 0.3,
     "rcon_timeout": 1.5,
     "line_length": 90,
     "use_auth_as_guid": false,
@@ -38,8 +38,6 @@
     {"name": "adv", "config": "plugin_adv.json"},
     {"name": "deathmsg", "config": "plugin_deathmsg.json"},
     {"name": "publist", "config": "plugin_publist.json"},
-    {"name": "webapi", "config": "plugin_webapi.json", "enabled": false},
-    {"name": "xlrsync", "config": "plugin_xlrsync.json", "enabled": false},
     {"name": "example", "enabled": false}
   ],
   "autodoc": {
