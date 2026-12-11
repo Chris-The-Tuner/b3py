@@ -484,7 +484,18 @@ def test_autodoc_formats(tmp_path):
 def test_bot_support(run):
     async def scenario(h: Harness):
         f, bot = h.fake, h.bot
-        # startup: bot_enable + skill set, ut4_turnpike is not a bot map
+        pa = bot.plugins["poweradminurt"]
+
+        async def until(cond, timeout=8.0):
+            for _ in range(int(timeout / 0.1)):
+                if cond():
+                    return True
+                await asyncio.sleep(0.1)
+            return cond()
+
+        def nbots():
+            return len([c for c in bot.clients if c.is_bot])
+        # startup: bot_enable + skill set, ut4_turnpike is not a bot map, the engine never fills by itself
         assert 'set bot_enable "1"' in f.received and 'set g_spskill "4"' in f.received
         assert f.cvars["bot_minplayers"] == "0"
         f.say(0, "!iamgod")
@@ -499,41 +510,66 @@ def test_bot_support(run):
         assert not h.said(m, "Boa")
         assert bot.plugins["xlrstats"].load(boa) is None
 
-        # map change to a bot map -> bot_minplayers is set
+        # map change to a bot map: the bot fills up to 4 players itself - addbot <type> <skill> <team> 10 <name>
         f.cvars["mapname"] = "ut4_abbey"
         f.log("InitGame: \\sv_hostname\\Test\\g_gametype\\7\\mapname\\ut4_abbey\\g_matchmode\\0")
         await h.settle(1.0)
-        assert f.cvars["bot_minplayers"] == "4"
+        assert f.cvars["bot_minplayers"] == "0"
+        added = f.bots_added[:]
+        assert len(added) == 2                                   # Alice + Boa + 2 = 4
+        for typ, skill, team, ping, name in added:
+            assert typ in pa.bot_types and skill == "4" and team in ("red", "blue") and ping == "10"
+            assert name in pa.bot_names
+        assert added[0][4] != added[1][4]
+        assert sorted([added[0][2], added[1][2]]) == ["blue", "red"]    # Alice red, Boa blue -> one each
+        await h.settle(0.5)
+        assert len([c for c in bot.clients if c.is_bot]) == 3 and len(f.bots_added) == 2   # no overshoot
+        await pa.fill_bots()
+        await h.settle()
+        assert len(f.bots_added) == 2
+
+        # a player joins -> one bot leaves; a player takes the name of a bot -> that bot is replaced
+        botname = added[0][4]
+        m = h.mark()
+        f.connect(9, botname, "D" * 32, ip="10.0.0.9", team="RED")
+        assert await until(lambda: botname not in [c.exact_name for c in bot.clients if c.is_bot])
+        assert await until(lambda: len([c for c in bot.clients if c.team.label in ("red", "blue")]) == 4)
+        assert len([c for c in bot.clients if c.team.label in ("red", "blue")]) == 4
 
         # match mode -> bots off and kicked
         m = h.mark()
         f.say(0, "!match on")
         await h.settle(1.0)
         assert f.cvars["bot_minplayers"] == "0" and "kick allbots" in h.sent(m)
-        assert bot.clients.by_cid("5") is None
+        assert not any(c.is_bot for c in bot.clients)
+        f.disconnect(9)
         f.say(0, "!match off")
-        await h.settle()
-        assert f.cvars["bot_minplayers"] == "4"
+        assert await until(lambda: nbots() == 3)
 
-        # commands
+        # commands: !addbot with type, skill, team and own name; !minbots; !kickbots pauses
         m = h.mark()
-        f.say(0, "!addbot cheetah 3 red")
+        f.say(0, "!addbot cheetah 3 red Kevin")
         f.say(0, "!botskill 2")
-        f.say(0, "!minbots 6")
         await h.settle()
-        assert "addbot cheetah 3 red" in h.sent(m)
-        assert f.cvars["g_spskill"] == "2" and f.cvars["bot_minplayers"] == "6"
+        assert "addbot cheetah 3 red 10 Kevin" in h.sent(m) and f.cvars["g_spskill"] == "2"
+        f.say(0, "!minbots 6")
+        assert await until(lambda: nbots() == 5) and f.cvars["bot_minplayers"] == "0"
+        m = h.mark()
+        f.say(0, "!kickbots")
+        assert await until(lambda: "kick allbots" in h.sent(m) and nbots() == 0)
+        await h.settle(2.5)
+        assert nbots() == 0                                   # paused: nothing is added again
         m = h.mark()
         f.say(0, "!bots off")
         await h.settle()
-        assert f.cvars["bot_minplayers"] == "0" and h.said(m, "Bots: ^1off")
+        assert h.said(m, "Bots: ^1off")
 
         # non-bot map after switching back on
         f.say(0, "!bots on")
         f.cvars["mapname"] = "ut4_casa"
         f.log("InitGame: \\sv_hostname\\Test\\g_gametype\\7\\mapname\\ut4_casa")
         await h.settle(1.0)
-        assert f.cvars["bot_minplayers"] == "0"
+        assert not any(c.is_bot for c in bot.clients)
 
     run(scenario)
 

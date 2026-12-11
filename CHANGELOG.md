@@ -5,6 +5,14 @@ All notable changes to b3py. Newest first. Update with `./update.sh`.
 > Note: after 1.5.0 the version number was accidentally set back to 1.3.x by an update package.
 > 1.3.1–1.3.7 and the first 1.4.0 (Smokin' Guns / World of Padman) came after 1.5.0; numbering continues with 1.6.0.
 
+## 1.12.0
+- poweradminurt bot support: the bot fills the server itself with
+  `addbot <type> <skill> <team> <ping> <name>` – ping (default 10) and names from the config
+  (`botsupport.ping`, `names`, `bot_types`), random and never a name that is in use; if a player takes the name
+  of a bot, the bot is replaced. New bots go to the smaller team; when players join, bots leave
+- The engine's `bot_minplayers` is no longer used (stays 0)
+- `!addbot [<type>] [<skill>] [<team>] [<name>]`, `!kickbots` pauses the bots until the next map or `!bots on`
+
 ## 1.11.1
 - Tests: the AFK test waits for the timers instead of fixed pauses (failed on the slower GitHub machines)
 

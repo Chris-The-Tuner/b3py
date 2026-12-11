@@ -88,6 +88,13 @@
     "skill": 4,
     "minplayers": 4,
     "maps": ["ut4_abbey", "ut4_algiers", "ut4_austria", "ut4_riyadh", "ut4_uptown"],
-    "kick_bots_when_disabled": true
+    "kick_bots_when_disabled": true,
+    "ping": 10,               // simulated ping of the bots (addbot ... <ping>)
+    "check_interval": 15,     // seconds between checks of the player count (also after join/leave/team change)
+    // bot model (random) and name (random, never one that is in use on the server)
+    "bot_types": ["boa", "cheetah", "chicken", "cobra", "cockroach", "cougar", "goose", "mantis", "penguin", "puma",
+                  "python", "raven", "scarab", "scorpion", "tiger", "widow"],
+    "names": ["Rusty", "Blinky", "Sparky", "Gizmo", "Turbo", "Nugget", "Pixel", "Widget", "Bolt", "Dozer",
+              "Socket", "Bleep", "Gadget", "Rivet", "Sprocket", "Tinker", "Circuit", "Chip", "Zappy", "Clank"]
   }
 }

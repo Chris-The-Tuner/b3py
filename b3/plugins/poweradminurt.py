@@ -16,6 +16,19 @@ ON = ("on", "1", "yes", "true")
 OFF = ("off", "0", "no", "false")
 
 
+
+# Urban Terror bot files (q3ut4/botfiles/bots/<type>_c.c)
+BOT_TYPES = ["boa", "cheetah", "chicken", "cobra", "cockroach", "cougar", "goose", "mantis", "penguin", "puma",
+             "python", "raven", "scarab", "scorpion", "tiger", "widow"]
+BOT_NAMES = ["Rusty", "Blinky", "Sparky", "Gizmo", "Turbo", "Nugget", "Pixel", "Widget", "Bolt", "Dozer",
+             "Socket", "Bleep", "Gadget", "Rivet", "Sprocket", "Tinker", "Circuit", "Chip", "Zappy", "Clank"]
+
+
+def bot_name(value) -> str:
+    """Bot names go unquoted into addbot: no spaces, quotes or semicolons, at most 20 characters."""
+    name = "".join(ch for ch in str(value or "") if ch.isprintable() and ch not in ' "\\;')
+    return name[:20]
+
 class PowerAdminUrtPlugin(Plugin):
     name = "poweradminurt"
     requires = ("admin",)
@@ -56,12 +69,21 @@ class PowerAdminUrtPlugin(Plugin):
         self.bot_minplayers = min(16, max(0, c.getint("botsupport", "minplayers", 4)))
         self.bot_maps = [m.lower() for m in c.getlist("botsupport", "maps", [])]
         self.bot_kick_on_disable = c.getbool("botsupport", "kick_bots_when_disabled", True)
+        self.bot_ping = min(999, max(0, c.getint("botsupport", "ping", 10)))
+        self.bot_types = [t.lower() for t in c.getlist("botsupport", "bot_types", BOT_TYPES) if t.isalnum()] or BOT_TYPES
+        self.bot_names = [n for n in (bot_name(x) for x in c.getlist("botsupport", "names", BOT_NAMES)) if n]
+        self.bot_check = max(5, c.getint("botsupport", "check_interval", 15))
+        self._bot_pending: dict[str, tuple[float, str]] = {}   # name -> (time of addbot, team) until the bot shows up
+        self._bot_fill_lock = asyncio.Lock()
+        self._bots_paused = False                    # !kickbots: no new bots until the next map
 
         self._unbalanced_since: float | None = None
         self.register_commands_from_config()
         self.register_event(E.CLIENT_NAME_CHANGE, self.on_name_change)
         self.register_event(E.CLIENT_TEAM_CHANGE, self.on_team_change)
         self.register_event(E.GAME_ROUND_START, self.on_map)
+        for et in (E.CLIENT_JOIN, E.CLIENT_DISCONNECT, E.CLIENT_TEAM_CHANGE, E.CLIENT_NAME_CHANGE):
+            self.register_event(et, self.on_bot_relevant)
 
     async def on_startup(self):
         if self.nc_enabled:
@@ -77,6 +99,7 @@ class PowerAdminUrtPlugin(Plugin):
             await self.g().set_cvar("bot_enable", 1)
             await self.g().set_cvar("g_spskill", self.bot_skill)
             await self.botsupport()
+        self.every(self.bot_check, self.fill_bots)
 
     # ================================================================== helpers
     @property
@@ -144,6 +167,7 @@ class PowerAdminUrtPlugin(Plugin):
         if event.extra.get("new_map"):
             for c in self.bot.clients:
                 c.set_var("poweradminurt", "namechanges", 0)
+            self._bots_paused = False
             if self.bots_enabled:
                 await self.botsupport()
 
@@ -158,16 +182,98 @@ class PowerAdminUrtPlugin(Plugin):
         return "*" in self.bot_maps or mapname in self.bot_maps
 
     async def botsupport(self):
+        """The bot itself keeps the player count at bot_minplayers (the engine's own bot_minplayers stays 0:
+        it would add bots without a name of our choice, and they could take the names of players)."""
+        await self.g().set_cvar("bot_minplayers", 0)
         if self.bots_allowed_here():
-            self.log.info("Bots active on %s (bot_minplayers %d)", self.bot.state.map_name, self.bot_minplayers)
-            await self.g().set_cvar("bot_minplayers", self.bot_minplayers)
+            self.log.info("Bots active on %s (fill up to %d players)", self.bot.state.map_name, self.bot_minplayers)
+            await self.fill_bots()
         else:
             await self.bots_off()
 
     async def bots_off(self):
         await self.g().set_cvar("bot_minplayers", 0)
+        self._bot_pending.clear()
         if self.bot_kick_on_disable and any(c.is_bot for c in self.bot.clients):
             await self.g().write("kick allbots")
+
+    def on_bot_relevant(self, event):
+        if self.bots_enabled:
+            self.later(2, self.fill_bots)
+
+    def _expire_pending(self):
+        now = time.time()
+        for name, (t, _) in list(self._bot_pending.items()):
+            if now - t > 20:      # never showed up (e.g. server full)
+                del self._bot_pending[name]
+
+    def _free_bot_name(self) -> str | None:
+        """A name from the list that nobody on the server uses (and no bot that is just being added)."""
+        self._expire_pending()
+        taken = {clean_name(c.exact_name) for c in self.bot.clients}
+        taken |= {clean_name(n) for n in self._bot_pending}
+        free = [n for n in self.bot_names if clean_name(n) not in taken]
+        if free:
+            return random.choice(free)
+        for i in range(1, 100):
+            name = f"Bot{i}"
+            if clean_name(name) not in taken:
+                return name
+        return None
+
+    def _bot_team(self) -> str:
+        if not self.bot.state.is_team_game:
+            return "free"
+        red = sum(1 for c in self.bot.clients if c.team == Team.RED)
+        blue = sum(1 for c in self.bot.clients if c.team == Team.BLUE)
+        red += sum(1 for _, t in self._bot_pending.values() if t == "red")
+        blue += sum(1 for _, t in self._bot_pending.values() if t == "blue")
+        return "red" if red <= blue else "blue"
+
+    async def add_bot(self, bot_type: str | None = None, skill: int | None = None, team: str | None = None,
+                      name: str | None = None) -> str | None:
+        """addbot <type> <skill> <team> <ping> <name> - the name always comes from our list."""
+        name = bot_name(name) if name else self._free_bot_name()
+        if not name:
+            self.log.warning("No free bot name left")
+            return None
+        bot_type = (bot_type or random.choice(self.bot_types)).lower()
+        team = team or self._bot_team()
+        self._bot_pending[name] = (time.time(), team)
+        await self.g().write(f"addbot {bot_type} {skill or self.bot_skill} {team} {self.bot_ping} {name}",
+                             want_reply=False)
+        return name
+
+    async def fill_bots(self):
+        """Add or kick bots so that humans + bots in the teams = bot_minplayers."""
+        if not self.bots_enabled or self._bots_paused or not self.bots_allowed_here():
+            return
+        async with self._bot_fill_lock:
+            clients = list(self.bot.clients)
+            for c in clients:
+                if c.is_bot:
+                    self._bot_pending.pop(c.exact_name, None)
+            self._expire_pending()
+            bots = [c for c in clients if c.is_bot]
+            humans = [c for c in clients if not c.is_bot and c.team != Team.SPEC]
+            # a player uses the name of a bot -> the bot goes (it comes back with another name)
+            human_names = {clean_name(c.exact_name) for c in clients if not c.is_bot}
+            for b in [b for b in bots if clean_name(b.exact_name) in human_names]:
+                self.log.info("Bot %s has the name of a player - replacing it", b.exact_name)
+                await self.g().write(f"kick {b.cid}", want_reply=False)
+                bots.remove(b)
+            total = len(humans) + len(bots) + len(self._bot_pending)
+            if total < self.bot_minplayers:
+                for _ in range(self.bot_minplayers - total):
+                    if not await self.add_bot():
+                        break
+            elif total > self.bot_minplayers and bots:
+                # kick bots from the bigger team first
+                def team_size(t):
+                    return sum(1 for c in clients if c.team == t)
+                bots.sort(key=lambda b: team_size(b.team), reverse=True)
+                for b in bots[:total - self.bot_minplayers]:
+                    await self.g().write(f"kick {b.cid}", want_reply=False)
 
     async def namecheck(self):
         clients = [c for c in self.bot.clients if not c.is_bot]
@@ -439,6 +545,7 @@ class PowerAdminUrtPlugin(Plugin):
         v = data.strip().lower()
         if v in ON:
             self.bots_enabled = True
+            self._bots_paused = False
             await self.g().set_cvar("bot_enable", 1)
             await self.g().set_cvar("g_spskill", self.bot_skill)
             await self.botsupport()
@@ -454,18 +561,30 @@ class PowerAdminUrtPlugin(Plugin):
             await cmd.reply("^7Bots are not allowed on this map (or match mode is on)")
 
     async def cmd_paaddbot(self, data, client, cmd):
-        """<name> [<skill 1-5>] [<red|blue>] - add a bot (e.g. boa, cheetah, cobra, raven, tiger)"""
+        """[<type>] [<skill 1-5>] [<red|blue|free>] [<name>] - add a bot (types e.g. boa, cheetah, cobra, raven, tiger; name from the list if not given)"""
         parts = data.split()
-        if not parts or not parts[0].isalnum():
+        bot_type = parts.pop(0).lower() if parts and parts[0].isalpha() and parts[0].lower() in self.bot_types \
+            else None
+        skill = int(parts.pop(0)) if parts and parts[0] in ("1", "2", "3", "4", "5") else None
+        team = parts.pop(0).lower() if parts and parts[0].lower() in ("red", "blue", "free") else None
+        name = bot_name(parts[0]) if parts else None
+        if len(parts) > 1:
             await cmd.usage()
             return
-        skill = parts[1] if len(parts) > 1 and parts[1] in "12345" else str(self.bot_skill)
-        team = parts[2].lower() if len(parts) > 2 and parts[2].lower() in ("red", "blue") else ""
-        await self.g().write(f"addbot {parts[0].lower()} {skill} {team}".strip())
-        await cmd.reply(f"^7Bot ^2{parts[0]}^7 added (skill {skill})")
+        if name and any(clean_name(c.exact_name) == clean_name(name) for c in self.bot.clients):
+            await cmd.reply(f"^7The name ^2{name}^7 is already used on the server")
+            return
+        added = await self.add_bot(bot_type, skill, team, name)
+        if added:
+            self._bots_paused = False
+            await cmd.reply(f"^7Bot ^2{added}^7 added (skill {skill or self.bot_skill})")
+        else:
+            await cmd.reply("^7No free bot name left - add more names to botsupport.names")
 
     async def cmd_pakickbots(self, data, client, cmd):
-        """- kick all bots (and stop auto-adding them on this map)"""
+        """- kick all bots (no new bots until the next map or !bots on)"""
+        self._bots_paused = True
+        self._bot_pending.clear()
         await self.g().set_cvar("bot_minplayers", 0)
         await self.g().write("kick allbots")
         await cmd.reply("^7All bots kicked")
@@ -486,8 +605,7 @@ class PowerAdminUrtPlugin(Plugin):
             await cmd.reply(f"^7Bots fill up to ^3{self.bot_minplayers}^7 players")
             return
         self.bot_minplayers = int(v)
-        if self.bots_allowed_here():
-            await self.g().set_cvar("bot_minplayers", self.bot_minplayers)
+        await self.fill_bots()
         await cmd.reply(f"^7Bots fill up to ^3{self.bot_minplayers}^7 players")
 
     async def cmd_papublic(self, data, client, cmd):

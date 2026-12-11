@@ -12,6 +12,7 @@ class FakeUrT(asyncio.DatagramProtocol):
         self.password = password
         self.log_path = log_path
         self.received: list[str] = []
+        self.bots_added: list[list[str]] = []
         self.players: dict[str, dict] = {}     # cid -> {name, guid, ip, team, ping, auth}
         self.cvars = {"sv_hostname": "^1Test ^7Server", "g_gametype": "7", "mapname": "ut4_turnpike",
                       "g_nextmap": "ut4_casa", "g_gear": "0", "g_matchmode": "0"}
@@ -130,12 +131,19 @@ class FakeUrT(asyncio.DatagramProtocol):
             return ""
         if name in ("addbot", "say", "tell", "bigtext", "kick", "slap", "nuke", "forceteam", "map", "cyclemap", "mute",
                     "smite", "veto", "restart", "reload", "shuffleteams", "swapteams"):
-            if name == "kick" and parts[1] == "allbots":
+            if name == "addbot" and len(parts) >= 2:
+                # addbot <type> [skill] [team] [ping] [name]
+                cid = next(str(i) for i in range(64) if str(i) not in self.players)
+                team = {"red": "RED", "blue": "BLUE"}.get(parts[3].lower() if len(parts) > 3 else "", "BLUE")
+                self.connect_bot(cid, parts[5] if len(parts) > 5 else parts[1].capitalize(), team=team)
+                self.bots_added.append(parts[1:])
+            elif name == "kick" and parts[1] == "allbots":
                 for k in [k for k, p in self.players.items() if p.get("bot")]:
                     self.players.pop(k)
                     self.log(f"ClientDisconnect: {k}")
             elif name == "kick":
-                self.players.pop(parts[1], None)
+                if self.players.pop(parts[1], None) is not None:
+                    self.log(f"ClientDisconnect: {parts[1]}")
             return ""
         if name == "cvarlist":
             prefix = parts[1].lower() if len(parts) > 1 else ""

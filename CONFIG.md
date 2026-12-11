@@ -128,7 +128,7 @@ server address (`server.public_ip`/`server.port`; without a public IP the sender
 | `namechecker` | `enabled`, `ninterval` (min), `checkchanges`, `checkallowedchanges` (per map), `checkdupes`, `checkunknown`, `unknown_names` |
 | `teambalancer` | `enabled`, `tinterval` (s), `teamdifference`, `maxlevel`, `autobalance_gametypes`, `timedelay` (s of tolerance) |
 | `speccheck` | `enabled`, `sinterval` (min), `maxspectime` (min), `maxplayers` (server counts as "full" from here), `maxlevel` |
-| `botsupport` | `enabled`, `skill` (1–5, `g_spskill`), `minplayers` (the server is filled with bots up to this many players, `bot_minplayers`), `maps` (list of bot maps, `["*"]` = all), `kick_bots_when_disabled` |
+| `botsupport` | `enabled`, `skill` (1–5, `g_spskill`), `minplayers` (the bot fills the teams with bots up to this many players and kicks bots again when players join), `maps` (list of bot maps, `["*"]` = all), `kick_bots_when_disabled`, `ping` (simulated bot ping, default 10), `check_interval` (s), `bot_types` (bot models, picked at random), `names` (bot names, picked at random – never a name that is in use; if a player takes the name of a bot, the bot is replaced). Bots are added with `addbot <type> <skill> <team> <ping> <name>`; the engine's own `bot_minplayers` stays 0 |
 
 Bots only run on the maps listed in `maps` and never in match mode. `bot_minplayers` is set on every map change.
 On other maps existing bots are removed with `kick allbots`. `bot_enable 1` only takes effect after the next map change.
