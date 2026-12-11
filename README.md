@@ -58,8 +58,6 @@ set rconpassword "..."
 `game_log` in `b3.json` must point to exactly this file. The bot needs to read it, so it has to run on the same machine
 (or see the file via a network share).
 
-To run it as a service, adjust `b3py.service` and copy it to `/etc/systemd/system/`.
-
 ## Updating
 
 ```bash
@@ -123,7 +121,7 @@ Everything lives in `conf/` as JSON. **Every setting is explained in [CONFIG.md]
 * `//` comments and a trailing comma are tolerated. On a typo the log names the file, line and column.
 
 `!reconfig` reloads all plugin files. If one of them is broken, its old settings stay active. `!die` stops the bot,
-`!restart` stops it with exit code 3 (systemd restarts it).
+`!restart` restarts it (`run.sh` starts it again – handy after `./update.sh`).
 
 ## Other games
 

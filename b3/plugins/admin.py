@@ -1003,7 +1003,7 @@ class AdminPlugin(Plugin):
         self.bot.stop(0)
 
     async def cmd_restart(self, data, client, cmd):
-        """- restart b3 (exit code 3 for your service manager)"""
+        """- restart b3"""
         await cmd.reply("^7Restarting ...")
         self.bot.stop(3)
 

@@ -2,6 +2,7 @@
 # Start b3py with the default configuration.
 # Before starting, it checks GitHub for a newer version and only shows a notice – the bot starts anyway.
 # Turn the check off with:  B3PY_NO_UPDATE_CHECK=1 ./run.sh
+# !restart in game ends the bot with exit code 3, it is then started again here.
 cd "$(dirname "$0")" || exit 1
 
 if [ -z "$B3PY_NO_UPDATE_CHECK" ] && [ -d .git ] && command -v git >/dev/null 2>&1; then
@@ -25,4 +26,10 @@ if [ -z "$B3PY_NO_UPDATE_CHECK" ] && [ -d .git ] && command -v git >/dev/null 2>
     fi
 fi
 
-exec python3 -m b3 -c conf/b3.json "$@"
+while :; do
+    python3 -m b3 -c conf/b3.json "$@"
+    code=$?
+    [ "$code" -eq 3 ] || exit "$code"
+    echo "b3py restarting in 2 seconds ..."
+    sleep 2
+done
